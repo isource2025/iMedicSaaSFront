@@ -99,17 +99,29 @@ export default function AgendaAdjuntosTab({ idTurno, onUploadingChange }: Props)
 
 	return (
 		<div className={styles.wrap}>
-			<p className={styles.hint}>
-				Podés adjuntar pedidos médicos y documentos antes de cerrar el turno. Al cerrar se
-				vinculan a la visita.
-			</p>
+			<header className={styles.head}>
+				<div className={styles.headText}>
+					<h3 className={styles.title}>Adjuntos del turno</h3>
+					<p className={styles.hint}>
+						Subí estudios, órdenes, consentimientos u otros documentos de esta atención.
+						Este paso es opcional.
+					</p>
+				</div>
+				<div className={styles.headMeta}>
+					<span className={styles.countBadge}>{adjuntos.length}</span>
+					<SubirAdjuntoButton
+						onClick={() => setSubirOpen(true)}
+						disabled={uploading}
+						label={uploading ? 'Subiendo…' : '+ Subir archivo'}
+					/>
+				</div>
+			</header>
 
-			<div className={styles.uploadRow}>
-				<SubirAdjuntoButton
-					onClick={() => setSubirOpen(true)}
-					disabled={uploading}
-					label={uploading ? 'Subiendo…' : '+ Subir nuevo'}
-				/>
+			<div className={styles.tips}>
+				<span className={styles.tip}>PDF</span>
+				<span className={styles.tip}>Imágenes</span>
+				<span className={styles.tip}>Estudios</span>
+				<span className={styles.tip}>Consentimientos</span>
 			</div>
 
 			<SubirAdjuntoModal
@@ -123,7 +135,19 @@ export default function AgendaAdjuntosTab({ idTurno, onUploadingChange }: Props)
 			{error ? <div className={styles.error}>{error}</div> : null}
 
 			{adjuntos.length === 0 ? (
-				<p className={styles.empty}>Sin adjuntos cargados.</p>
+				<div className={styles.emptyCard}>
+					<div className={styles.emptyIcon} aria-hidden />
+					<p className={styles.emptyTitle}>Todavía no hay archivos</p>
+					<p className={styles.empty}>
+						Cuando subas el primero, vas a poder abrirlo desde acá sin salir de la
+						atención.
+					</p>
+					<SubirAdjuntoButton
+						onClick={() => setSubirOpen(true)}
+						disabled={uploading}
+						label={uploading ? 'Subiendo…' : '+ Subir el primer archivo'}
+					/>
+				</div>
 			) : (
 				<ul className={styles.list}>
 					{adjuntos.map((a) => (

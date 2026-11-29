@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { admissionSearchService, type ExportSectionKey } from '@/app/services/admissionSearchService';
 import styles from './AdmissionVisitExportModal.module.css';
 
@@ -309,11 +310,11 @@ export default function AdmissionVisitExportModal({
     }
   };
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
   const showEvoFold = evoGroups.length > 0;
 
-  return (
+  return createPortal(
     <div className={styles.overlay} onClick={handleBackdrop} role="presentation">
       <div className={styles.dialog} ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="export-visita-title">
         <div className={styles.header}>
@@ -486,6 +487,7 @@ export default function AdmissionVisitExportModal({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

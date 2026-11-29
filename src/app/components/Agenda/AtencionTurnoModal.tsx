@@ -1,14 +1,16 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { agendaService, type AgendaSlot, type DiagnosticoCie10, type PracticaFacturacion, type TipoPedidoEstudio } from '@/app/services/agendaService';
 import RacEnfermeriaModal from '@/app/components/Agenda/RacEnfermeriaModal';
 import AgendaAdjuntosTab from '@/app/components/Agenda/AgendaAdjuntosTab';
 import TipoPedidoEstudioPicker from '@/app/components/Agenda/TipoPedidoEstudioPicker';
 import PracticaFacturacionPicker from '@/app/components/Agenda/PracticaFacturacionPicker';
+import { TRIAGE_META } from '@/app/components/Agenda/AgendaTurnoTablaCeldas';
 import HistorialPacienteDrawer from '@/app/components/Agenda/HistorialPacienteDrawer';
 import CustomSelect from '@/app/components/Patients/AddPatient/LoadingSelect';
+import AutoResizeTextarea from '@/app/components/UI/AutoResizeTextarea';
 import { useModalLayer } from '@/app/hooks/useModalLayer';
 import { usePermiso } from '@/app/hooks/usePermiso';
 import { usePacienteHistorial } from '@/app/hooks/usePacienteHistorial';
@@ -119,6 +121,8 @@ interface Props {
 	turno: TurnoAtencion | null;
 	onClose: () => void;
 	onCerrado: () => void;
+	/** Cambios RAC (triage, etc.) para reflejar en la grilla sin esperar al cierre. */
+	onRacChanged?: (patch: { idClasificacionTriage?: number | null }) => void;
 	/** Reabre atención finalizada para editar/agregar (solo quien cerró, 24 h). */
 	modoEdicion?: boolean;
 }
@@ -167,6 +171,7 @@ export default function AtencionTurnoModal({
 	turno,
 	onClose,
 	onCerrado,
+	onRacChanged,
 	modoEdicion = false,
 }: Props) {
 	const mounted = useModalLayer(open);
@@ -212,6 +217,7 @@ export default function AtencionTurnoModal({
 	});
 
 	const [uploadingAdj, setUploadingAdj] = useState(false);
+	const [racEditing, setRacEditing] = useState(false);
 	const [confirmNav, setConfirmNav] = useState<{
 		action: () => void;
 		message: string;
@@ -222,6 +228,10 @@ export default function AtencionTurnoModal({
 	const [validacionErrores, setValidacionErrores] = useState<
 		{ step: WizardStep; label: string }[] | null
 	>(null);
+	/** Pasos ya abandonados con faltantes obligatorios → aviso en el wizard. */
+	const [stepWarnings, setStepWarnings] = useState<Partial<Record<WizardStep, string[]>>>(
+		{},
+	);
 
 	const { puede, loaded: permisosLoaded } = usePermiso();
 	const puedeVerHistorial = permisosLoaded && puede('ADMISION.BUSQUEDA.VER');
@@ -236,6 +246,32 @@ export default function AtencionTurnoModal({
 	const step = STEPS[stepIndex]?.id ?? 'rac';
 	const isFirst = stepIndex === 0;
 	const isLast = stepIndex === STEPS.length - 1;
+
+	useEffect(() => {
+		if (step !== 'rac') setRacEditing(false);
+	}, [step]);
+	const bodyRef = useRef<HTMLDivElement>(null);
+	const motivoRef = useRef<HTMLTextAreaElement>(null);
+
+	/** Posiciona el teclado en el primer campo de texto del paso. */
+	useEffect(() => {
+		if (!open || loadingEdicion || step === 'rac' || step === 'adjuntos') return;
+		const focusFirst = () => {
+			if (step === 'hc') {
+				motivoRef.current?.focus({ preventScroll: true });
+				return;
+			}
+			const root = bodyRef.current;
+			if (!root) return;
+			// Preferir textarea / input de texto al inicio del paso (pickers, motivo, etc.).
+			const el = root.querySelector<HTMLElement>(
+				'textarea:not([disabled]), input[type="text"]:not([disabled]), input:not([type]):not([disabled])',
+			);
+			el?.focus({ preventScroll: true });
+		};
+		const t = window.setTimeout(focusFirst, 80);
+		return () => window.clearTimeout(t);
+	}, [open, step, stepIndex, loadingEdicion]);
 
 	const racSlot = useMemo((): AgendaSlot | null => {
 		if (!turno?.idTurno) return null;
@@ -270,6 +306,7 @@ export default function AtencionTurnoModal({
 		setError(null);
 		setResumenExistente(null);
 		setValidacionErrores(null);
+		setStepWarnings({});
 		setVisited({
 			rac: false,
 			hc: false,
@@ -452,6 +489,52 @@ export default function AtencionTurnoModal({
 		pedidosInterconsultasIncompletos,
 	]);
 
+	const faltantesDePaso = useCallback(
+		(id: WizardStep): string[] => {
+			if (id === 'hc') {
+				const f: string[] = [];
+				if (!motivo.trim()) f.push('Falta motivo');
+				if (!enfermedadActual.trim()) f.push('Falta enfermedad actual');
+				if (!diagSel?.codigo?.trim()) f.push('Falta diagnóstico');
+				return f;
+			}
+			if (id === 'estudios' && pedidosEstudiosIncompletos) {
+				return ['Falta destino en estudios'];
+			}
+			if (id === 'interconsultas' && pedidosInterconsultasIncompletos) {
+				return ['Falta destino o motivo'];
+			}
+			return [];
+		},
+		[
+			motivo,
+			enfermedadActual,
+			diagSel,
+			pedidosEstudiosIncompletos,
+			pedidosInterconsultasIncompletos,
+		],
+	);
+
+	useEffect(() => {
+		setStepWarnings((prev) => {
+			const keys = Object.keys(prev) as WizardStep[];
+			if (keys.length === 0) return prev;
+			let changed = false;
+			const next = { ...prev };
+			for (const id of keys) {
+				const miss = faltantesDePaso(id);
+				if (miss.length === 0) {
+					delete next[id];
+					changed = true;
+				} else if (miss.join('|') !== (prev[id] || []).join('|')) {
+					next[id] = miss;
+					changed = true;
+				}
+			}
+			return changed ? next : prev;
+		});
+	}, [faltantesDePaso]);
+
 	const guardNav = useCallback(
 		(action: () => void, message = 'Hay un archivo subiéndose. Si continúa, la carga se interrumpirá.') => {
 			if (uploadingAdj && step === 'adjuntos') {
@@ -465,6 +548,16 @@ export default function AtencionTurnoModal({
 
 	const goTo = (idx: number) => {
 		if (idx < 0 || idx >= STEPS.length) return;
+		const leaving = STEPS[stepIndex]?.id;
+		if (leaving && idx !== stepIndex) {
+			const miss = faltantesDePaso(leaving);
+			setStepWarnings((prev) => {
+				const next = { ...prev };
+				if (miss.length > 0) next[leaving] = miss;
+				else delete next[leaving];
+				return next;
+			});
+		}
 		setStepIndex(idx);
 	};
 
@@ -593,6 +686,13 @@ export default function AtencionTurnoModal({
 				const errs = validarCierre(diag);
 				if (errs.length > 0) {
 					setValidacionErrores(errs);
+					const byStep: Partial<Record<WizardStep, string[]>> = {};
+					for (const e of errs) {
+						const short =
+							e.label.length > 42 ? `${e.label.slice(0, 40)}…` : e.label;
+						byStep[e.step] = [...(byStep[e.step] || []), short.startsWith('Falta') ? short : `Falta ${short.toLowerCase()}`];
+					}
+					setStepWarnings((prev) => ({ ...prev, ...byStep }));
 					return;
 				}
 				await cerrarTurno(diag);
@@ -609,7 +709,12 @@ export default function AtencionTurnoModal({
 	if (!open || !turno?.idTurno || !mounted) return null;
 
 	const paciente = turno.pacienteNombre || 'Paciente';
-	const subtitle = `${fechaTurno} · ${turno.hora || '—'}${turno.sector ? ` · ${turno.sector}` : ''}`;
+	const progressPct = Math.round(((stepIndex + 1) / STEPS.length) * 100);
+	const triageNivel =
+		racResumen?.triage != null && racResumen.triage >= 1 && racResumen.triage <= 5
+			? racResumen.triage
+			: null;
+	const triageMeta = triageNivel != null ? TRIAGE_META[triageNivel] : null;
 
 	const modal = (
 		<div className={styles.overlay}>
@@ -620,33 +725,72 @@ export default function AtencionTurnoModal({
 				onClick={(e) => e.stopPropagation()}
 			>
 				<header className={styles.header}>
-					<div className={`${styles.headerMain} modal-title`}>
-						<h2 className={styles.title}>
-							{modoEdicion ? 'Editar atención' : 'Atención del turno'}
-						</h2>
-						<p className={styles.subtitle}>
-							<strong>{paciente}</strong> · {subtitle}
-						</p>
-						{modoEdicion && resumenExistente?.venceEn ? (
-							<p className={styles.obsLine}>
-								Podés editar o agregar hasta{' '}
-								{new Date(resumenExistente.venceEn).toLocaleString('es-AR')}
-								{resumenExistente.procedimientos || resumenExistente.estudios
-									? ` · Ya registrados: ${resumenExistente.procedimientos} proc., ${resumenExistente.estudios} estudios`
-									: ''}
-							</p>
-						) : null}
-						{turno.observaciones ? (
-							<p className={styles.obsLine}>Motivo agenda: {turno.observaciones}</p>
-						) : null}
-						{loadingRac ? null : racResumen ? (
-							<p className={styles.obsLine}>
-								RAC · Triage {racResumen.triage ?? '—'}
-								{racResumen.ultimoControl
-									? ` · Último control ${racResumen.ultimoControl}`
-									: ''}
-							</p>
-						) : null}
+					<div className={`${styles.headerCard} modal-title`}>
+						<div className={styles.headerLeft}>
+							<p className={styles.eyebrow}>Datos de la atención</p>
+							{turno.numeroDocumento ? (
+								<p className={styles.documentoNumero}>{turno.numeroDocumento}</p>
+							) : null}
+							<h2 className={styles.patientName}>{paciente}</h2>
+							<div className={styles.infoRow} aria-label='Datos de la atención'>
+								<div className={styles.infoBlock}>
+									<span className={styles.infoLabel}>Turno</span>
+									<div className={styles.infoValues}>
+										<span className={styles.infoValue}>{fechaTurno}</span>
+										<span className={styles.infoValue}>{turno.hora || '—'}</span>
+									</div>
+								</div>
+								{turno.sector ? (
+									<div className={styles.infoBlock}>
+										<span className={styles.infoLabel}>Sector</span>
+										<span className={styles.sectorBadge}>{turno.sector}</span>
+									</div>
+								) : null}
+								<div className={styles.infoBlock}>
+									<span className={styles.infoLabel}>Triage</span>
+									{!loadingRac && racResumen ? (
+										<span
+											className={styles.metaTriage}
+											style={
+												triageMeta
+													? {
+															background: triageMeta.color,
+															color: triageMeta.text,
+														}
+													: undefined
+											}
+										>
+											{racResumen.triage ?? '—'}
+										</span>
+									) : (
+										<span className={styles.infoValue}>—</span>
+									)}
+								</div>
+								{turno.observaciones ? (
+									<div className={styles.infoBlock}>
+										<span className={styles.infoLabel}>Motivo agenda</span>
+										<span className={styles.infoValue}>{turno.observaciones}</span>
+									</div>
+								) : null}
+								{!loadingRac && racResumen?.ultimoControl ? (
+									<div className={styles.infoBlock}>
+										<span className={styles.infoLabel}>Último control</span>
+										<span className={styles.infoValue}>
+											{racResumen.ultimoControl}
+										</span>
+									</div>
+								) : null}
+							</div>
+							{modoEdicion && resumenExistente?.venceEn ? (
+								<p className={styles.obsLine}>
+									Podés editar o agregar hasta{' '}
+									{new Date(resumenExistente.venceEn).toLocaleString('es-AR')}
+									{resumenExistente.procedimientos || resumenExistente.estudios
+										? ` · Ya registrados: ${resumenExistente.procedimientos} proc., ${resumenExistente.estudios} estudios`
+										: ''}
+								</p>
+							) : null}
+						</div>
 					</div>
 					<button
 						type='button'
@@ -658,28 +802,45 @@ export default function AtencionTurnoModal({
 					</button>
 				</header>
 
-				<nav className={styles.stepper} aria-label='Pasos de atención'>
-					{STEPS.map((s, idx) => {
-						const done = stepComplete[s.id];
-						const active = idx === stepIndex;
-						return (
-							<button
-								key={s.id}
-								type='button'
-								className={`${styles.stepItem} ${active ? styles.stepActive : ''} ${done ? styles.stepDone : ''}`}
-								onClick={() => handleStepClick(idx)}
-								aria-current={active ? 'step' : undefined}
-							>
-								<span className={styles.stepCheck} aria-hidden>
-									{done ? '✓' : idx + 1}
-								</span>
-								<span className={styles.stepLabel}>{s.label}</span>
-							</button>
-						);
-					})}
-				</nav>
+				<div className={styles.wizard}>
+					<nav className={styles.stepper} aria-label='Pasos de atención'>
+						{STEPS.map((s, idx) => {
+							const done = stepComplete[s.id];
+							const active = idx === stepIndex;
+							const warnings = stepWarnings[s.id];
+							const warn = Boolean(warnings?.length) && !done;
+							const tip = warn ? warnings!.join(' · ') : '';
+							return (
+								<button
+									key={s.id}
+									type='button'
+									className={`${styles.stepItem} ${active ? styles.stepActive : ''} ${done ? styles.stepDone : ''} ${warn ? styles.stepWarn : ''}`}
+									onClick={() => handleStepClick(idx)}
+									aria-current={active ? 'step' : undefined}
+									aria-description={tip || undefined}
+								>
+									<span className={styles.stepCheck} aria-hidden>
+										{done ? '✓' : idx + 1}
+									</span>
+									<span className={styles.stepLabel}>{s.label}</span>
+									{tip ? (
+										<span className={styles.stepTip} role='tooltip'>
+											{tip}
+										</span>
+									) : null}
+								</button>
+							);
+						})}
+					</nav>
+					<div className={styles.progressTrack} aria-hidden>
+						<div
+							className={styles.progressFill}
+							style={{ width: `${progressPct}%` }}
+						/>
+					</div>
+				</div>
 
-				<div className={styles.body}>
+				<div className={styles.body} ref={bodyRef}>
 					{loadingEdicion ? (
 						<p className={styles.empty}>Cargando atención…</p>
 					) : null}
@@ -697,6 +858,16 @@ export default function AtencionTurnoModal({
 								slot={racSlot}
 								fechaTurno={fechaTurno}
 								onClose={() => {}}
+								onChanged={(patch) => {
+									onRacChanged?.(patch);
+									if ('idClasificacionTriage' in patch) {
+										setRacResumen((prev) => ({
+											triage: patch.idClasificacionTriage ?? null,
+											ultimoControl: prev?.ultimoControl ?? null,
+										}));
+									}
+								}}
+								onEditingChange={setRacEditing}
 							/>
 						</div>
 					) : null}
@@ -707,9 +878,10 @@ export default function AtencionTurnoModal({
 								<label htmlFor='motivo-atencion'>
 									Motivo de consulta <span className={styles.req}>*</span>
 								</label>
-								<textarea
+								<AutoResizeTextarea
 									id='motivo-atencion'
-									rows={3}
+									ref={motivoRef}
+									minHeight={72}
 									value={motivo}
 									onChange={(e) => setMotivo(e.target.value)}
 									placeholder='Motivo de la consulta…'
@@ -719,9 +891,9 @@ export default function AtencionTurnoModal({
 								<label htmlFor='ea-atencion'>
 									Enfermedad actual <span className={styles.req}>*</span>
 								</label>
-								<textarea
+								<AutoResizeTextarea
 									id='ea-atencion'
-									rows={4}
+									minHeight={96}
 									value={enfermedadActual}
 									onChange={(e) => setEnfermedadActual(e.target.value)}
 									placeholder='Descripción de la enfermedad actual…'
@@ -815,10 +987,6 @@ export default function AtencionTurnoModal({
 
 					{step === 'estudios' ? (
 						<div className={styles.hcForm}>
-							<p className={styles.sectionHint}>
-								Solicite estudios para realizar en otro servicio. Puede agregar uno o
-								varios pedidos; se guardarán al finalizar la atención.
-							</p>
 							<TipoPedidoEstudioPicker
 								id='pedido-estudio-buscar'
 								label='Agregar pedido de estudio'
@@ -940,9 +1108,10 @@ export default function AtencionTurnoModal({
 												<label htmlFor={`notas-${p.key}`}>
 													Observaciones (opcional)
 												</label>
-												<textarea
+												<AutoResizeTextarea
 													id={`notas-${p.key}`}
-													rows={2}
+													compact
+													minHeight={48}
 													value={p.notas}
 													onChange={(e) =>
 														setPedidosEstudios((prev) =>
@@ -975,81 +1144,74 @@ export default function AtencionTurnoModal({
 
 					{step === 'interconsultas' ? (
 						<div className={styles.hcForm}>
-							<p className={styles.sectionHint}>
-								Solicite interconsultas a un servicio destino. Se
-								registran al finalizar la atención (tipo 33) y aparecen en la bandeja del
-								servicio receptor.
-							</p>
-							<div className={styles.field}>
-								<label htmlFor='ic-destino'>Servicio destino</label>
-								<select
-									id='ic-destino'
-									value={icDestinoDraft}
-									onChange={(e) => setIcDestinoDraft(e.target.value)}
-									disabled={loadingServicios}
-								>
-									<option value=''>
-										{loadingServicios ? 'Cargando…' : 'Seleccione…'}
-									</option>
-									{serviciosDestino.map((s) => (
-										<option key={s.valor} value={s.valor}>
-											{s.descripcion} ({s.valor})
-										</option>
-									))}
-								</select>
+							<section className={styles.addPanel} aria-label='Nueva interconsulta'>
+								<header className={styles.addPanelHeader}>
+									<h3 className={styles.addPanelTitle}>Nueva interconsulta</h3>
+									<button
+										type='button'
+										className={styles.btnAdd}
+										disabled={!icDestinoDraft.trim() || !icMotivoDraft.trim()}
+										onClick={() => {
+											setPedidosInterconsultas((prev) => [
+												...prev,
+												{
+													key: nextItemKey(),
+													idSectorReceptor: icDestinoDraft.trim(),
+													motivo: icMotivoDraft.trim(),
+													estadoUrgencia: icUrgenciaDraft,
+												},
+											]);
+											setIcMotivoDraft('');
+											setIcDestinoDraft('');
+											setIcUrgenciaDraft('Normal');
+										}}
+									>
+										+ Agregar
+									</button>
+								</header>
+								<div className={styles.addPanelGrid}>
+									<CustomSelect
+										label='Servicio destino'
+										name='ic-destino'
+										value={icDestinoDraft}
+										isLoading={loadingServicios}
+										options={serviciosDestino.map((s) => ({
+											value: s.valor,
+											label: `${s.descripcion} (${s.valor})`,
+										}))}
+										onChange={(v) => setIcDestinoDraft(String(v))}
+										compact
+									/>
+									<CustomSelect
+										label='Urgencia'
+										name='ic-urg'
+										value={icUrgenciaDraft}
+										isLoading={false}
+										options={URGENCIA_OPCIONES}
+										onChange={(v) =>
+											setIcUrgenciaDraft(
+												v as PedidoInterconsultaItem['estadoUrgencia'],
+											)
+										}
+										compact
+									/>
+								</div>
 								{!loadingServicios && serviciosDestino.length === 0 ? (
 									<p className={styles.itemHintSmall}>
 										No hay servicios en el catálogo.
 									</p>
 								) : null}
-							</div>
-							<div className={styles.field}>
-								<label htmlFor='ic-urg'>Urgencia</label>
-								<select
-									id='ic-urg'
-									value={icUrgenciaDraft}
-									onChange={(e) =>
-										setIcUrgenciaDraft(e.target.value as PedidoInterconsultaItem['estadoUrgencia'])
-									}
-								>
-									{URGENCIA_OPCIONES.map((o) => (
-										<option key={o.value} value={o.value}>
-											{o.label}
-										</option>
-									))}
-								</select>
-							</div>
-							<div className={styles.field}>
-								<label htmlFor='ic-motivo'>Motivo</label>
-								<textarea
-									id='ic-motivo'
-									rows={3}
-									value={icMotivoDraft}
-									onChange={(e) => setIcMotivoDraft(e.target.value)}
-									placeholder='Motivo de la interconsulta…'
-								/>
-							</div>
-							<button
-								type='button'
-								className={styles.btnPrimary}
-								disabled={!icDestinoDraft.trim() || !icMotivoDraft.trim()}
-								onClick={() => {
-									setPedidosInterconsultas((prev) => [
-										...prev,
-										{
-											key: nextItemKey(),
-											idSectorReceptor: icDestinoDraft.trim(),
-											motivo: icMotivoDraft.trim(),
-											estadoUrgencia: icUrgenciaDraft,
-										},
-									]);
-									setIcMotivoDraft('');
-									setIcDestinoDraft('');
-									setIcUrgenciaDraft('Normal');
-								}}
-							>
-								Agregar interconsulta
-							</button>
+								<div className={styles.field}>
+									<label htmlFor='ic-motivo'>Motivo</label>
+									<AutoResizeTextarea
+										id='ic-motivo'
+										minHeight={72}
+										value={icMotivoDraft}
+										onChange={(e) => setIcMotivoDraft(e.target.value)}
+										placeholder='Motivo de la interconsulta…'
+									/>
+								</div>
+							</section>
 							{pedidosInterconsultas.length > 0 ? (
 								<div className={styles.itemList}>
 									{pedidosInterconsultas.map((p) => {
@@ -1092,11 +1254,6 @@ export default function AtencionTurnoModal({
 
 					{step === 'procedimientos' ? (
 						<div className={styles.hcForm}>
-							<p className={styles.sectionHint}>
-								Registre los procedimientos realizados en consultorio durante la
-								atención. Cada uno se factura al finalizar la atención con el médico que
-								lo realizó.
-							</p>
 							<PracticaFacturacionPicker
 								id='procedimiento-buscar'
 								label='Agregar procedimiento realizado'
@@ -1153,11 +1310,17 @@ export default function AtencionTurnoModal({
 				</div>
 
 				<footer className={styles.footer}>
-					<button type='button' className={styles.btnSecondary} onClick={handleClose}>
-						Cancelar
-					</button>
+					{racEditing ? (
+						<p className={styles.footerHint}>
+							Guardá o descartá el formulario abierto para continuar con la atención.
+						</p>
+					) : (
+						<button type='button' className={styles.btnSecondary} onClick={handleClose}>
+							Cancelar
+						</button>
+					)}
 					<div className={styles.footerNav}>
-						{!isFirst ? (
+						{!racEditing && !isFirst ? (
 							<button
 								type='button'
 								className={styles.btnSecondary}
@@ -1167,7 +1330,7 @@ export default function AtencionTurnoModal({
 								Anterior
 							</button>
 						) : null}
-						{!isLast ? (
+						{!racEditing && !isLast ? (
 							<button
 								type='button'
 								className={styles.btnPrimary}
@@ -1177,20 +1340,22 @@ export default function AtencionTurnoModal({
 								Siguiente
 							</button>
 						) : null}
-						<button
-							type='button'
-							className={styles.btnFinalizar}
-							disabled={submitting || loadingEdicion}
-							onClick={handleCerrar}
-						>
-							{submitting
-								? modoEdicion
-									? 'Guardando…'
-									: 'Finalizando…'
-								: modoEdicion
-									? 'Guardar cambios'
-									: 'Finalizar atención'}
-						</button>
+						{racEditing ? null : (
+							<button
+								type='button'
+								className={styles.btnFinalizar}
+								disabled={submitting || loadingEdicion}
+								onClick={handleCerrar}
+							>
+								{submitting
+									? modoEdicion
+										? 'Guardando…'
+										: 'Finalizando…'
+									: modoEdicion
+										? 'Guardar cambios'
+										: 'Finalizar atención'}
+							</button>
+						)}
 					</div>
 				</footer>
 

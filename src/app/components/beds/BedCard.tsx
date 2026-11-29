@@ -735,4 +735,9 @@ function InsumoCard({
 	);
 }
 
-export default BedCard;
+/** Solo re-pinta si cambió esa cama (misma ref) o el permiso de gestionar estado. */
+export default React.memo(
+	BedCard,
+	(prev, next) =>
+		prev.bed === next.bed && Boolean(prev.onChangeStatus) === Boolean(next.onChangeStatus),
+);

@@ -2,13 +2,13 @@ import styles from './AgendaTurnoTablaCeldas.module.css';
 
 export const TRIAGE_META: Record<
 	number,
-	{ color: string; label: string; text: string }
+	{ color: string; label: string; text: string; titulo: string }
 > = {
-	1: { color: '#ef4444', label: '1', text: '#fff' },
-	2: { color: '#f97316', label: '2', text: '#fff' },
-	3: { color: '#facc15', label: '3', text: '#1e293b' },
-	4: { color: '#22c55e', label: '4', text: '#fff' },
-	5: { color: '#1e293b', label: '5', text: '#fff' },
+	1: { color: '#FF0000', label: '1', text: '#fff', titulo: 'EMERGENCIA' },
+	2: { color: '#FFBF00', label: '2', text: '#1e293b', titulo: 'MUY URGENTE' },
+	3: { color: '#FFFF00', label: '3', text: '#1e293b', titulo: 'URGENCIA MENOR' },
+	4: { color: '#00B050', label: '4', text: '#fff', titulo: 'ESTÁNDAR' },
+	5: { color: '#00B0F0', label: '5', text: '#fff', titulo: 'NO URGENTE' },
 };
 
 export type FilaTurnoAgenda = {
@@ -52,18 +52,37 @@ function fmtFechaNac(iso: string | null | undefined): string {
 	return `${d}/${m}/${y}`;
 }
 
-export function CeldaTriage({ nivel }: { nivel: number | null | undefined }) {
+export function CeldaTriage({
+	nivel,
+	compact,
+}: {
+	nivel: number | null | undefined;
+	/** Card compacta (nº + título) para tablas densas; sin compact = círculo con número (agenda). */
+	compact?: boolean;
+}) {
 	if (nivel == null || nivel < 1 || nivel > 5) {
 		return <span className={styles.triageEmpty}>—</span>;
 	}
 	const meta = TRIAGE_META[nivel];
+	if (!compact) {
+		return (
+			<span
+				className={styles.triageCircle}
+				style={{ background: meta.color, color: meta.text }}
+				title={`Triage ${nivel}: ${meta.titulo}`}
+			>
+				{meta.label}
+			</span>
+		);
+	}
 	return (
 		<span
-			className={styles.triageBadge}
+			className={`${styles.triageCard} ${styles.triageCardCompact}`}
 			style={{ background: meta.color, color: meta.text }}
-			title={`Triage nivel ${nivel}`}
+			title={`Triage ${nivel}: ${meta.titulo}`}
 		>
-			{meta.label}
+			<span className={styles.triageCardNum}>{meta.label}</span>
+			<span className={styles.triageCardTitle}>{meta.titulo}</span>
 		</span>
 	);
 }
@@ -192,8 +211,9 @@ export function CeldaRacPills({
 						background: TRIAGE_META[nivel].color,
 						color: TRIAGE_META[nivel].text,
 					}}
+					title={`Triage ${nivel}: ${TRIAGE_META[nivel].titulo}`}
 				>
-					T{nivel}
+					{nivel} {TRIAGE_META[nivel].titulo}
 				</span>
 			) : null}
 			{c > 0 ? (

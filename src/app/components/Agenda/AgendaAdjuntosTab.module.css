@@ -1,13 +1,76 @@
 .wrap {
 	display: flex;
 	flex-direction: column;
+	gap: 0.9rem;
+	min-height: 100%;
+}
+
+.head {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
 	gap: 1rem;
+	flex-wrap: wrap;
+}
+
+.headText {
+	min-width: 0;
+	flex: 1;
+}
+
+.title {
+	margin: 0;
+	font-size: 1.15rem;
+	font-weight: 750;
+	color: #0f172a;
+	letter-spacing: -0.015em;
 }
 
 .hint {
-	margin: 0;
-	font-size: 0.875rem;
+	margin: 0.3rem 0 0;
+	font-size: 0.85rem;
+	line-height: 1.4;
 	color: #64748b;
+	max-width: 40rem;
+}
+
+.headMeta {
+	display: flex;
+	align-items: center;
+	gap: 0.55rem;
+	flex-shrink: 0;
+}
+
+.countBadge {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 1.6rem;
+	height: 1.6rem;
+	padding: 0 0.45rem;
+	border-radius: 999px;
+	background: #0083a9;
+	color: #fff;
+	font-size: 0.78rem;
+	font-weight: 700;
+}
+
+.tips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem;
+}
+
+.tip {
+	display: inline-flex;
+	align-items: center;
+	padding: 0.2rem 0.55rem;
+	border-radius: 999px;
+	background: #f1f5f9;
+	border: 1px solid #e2e8f0;
+	color: #475569;
+	font-size: 0.7rem;
+	font-weight: 650;
 }
 
 .uploadRow {
@@ -56,10 +119,52 @@
 	font-size: 0.875rem;
 }
 
-.empty {
-	color: #94a3b8;
-	font-size: 0.875rem;
+.emptyCard {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.55rem;
+	padding: 1.5rem 1.35rem;
+	border: 1px dashed #cbd5e1;
+	border-radius: 14px;
+	background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+	min-height: 14rem;
+	justify-content: center;
+}
+
+.emptyIcon {
+	width: 2.6rem;
+	height: 2.6rem;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 12px;
+	background: #e0f2fe;
+	position: relative;
+}
+
+.emptyIcon::before {
+	content: '';
+	width: 1.1rem;
+	height: 1.35rem;
+	border: 2px solid #0284c7;
+	border-radius: 3px;
+	box-shadow: 0.22rem -0.22rem 0 -0.08rem #e0f2fe, 0.22rem -0.22rem 0 0 #7dd3fc;
+}
+
+.emptyTitle {
 	margin: 0;
+	font-size: 1rem;
+	font-weight: 700;
+	color: #0f172a;
+}
+
+.empty {
+	color: #64748b;
+	font-size: 0.85rem;
+	margin: 0;
+	line-height: 1.45;
+	max-width: 32rem;
 }
 
 .list {
@@ -72,10 +177,11 @@
 }
 
 .item {
-	padding: 0.65rem 0.75rem;
+	padding: 0.75rem 0.85rem;
 	border: 1px solid #e2e8f0;
-	border-radius: 8px;
-	background: #f8fafc;
+	border-radius: 10px;
+	background: #fff;
+	box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
 .linkBtn {
@@ -83,9 +189,9 @@
 	border: none;
 	background: none;
 	padding: 0;
-	font-weight: 600;
+	font-weight: 650;
 	color: #0083a9;
-	font-size: 0.9rem;
+	font-size: 0.92rem;
 	cursor: pointer;
 	font-family: inherit;
 	text-align: left;

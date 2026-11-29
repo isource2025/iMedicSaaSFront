@@ -28,6 +28,12 @@ export interface AdmissionSearchRow {
   NumeroDocumento: string;
   NumeroHC: string;
   NumeroSSN?: string;
+  SexoDescripcion?: string | null;
+  FechaNacimiento?: string | null;
+  Domicilio?: string | null;
+  Telefono?: string | null;
+  /** Localidad del paciente (imLocalidades) */
+  Localidad?: string | null;
   NumeroInternacion?: string;
   CentroSalud?: string;
   CoberturaOS?: string;
@@ -50,6 +56,10 @@ export interface AdmissionSearchRow {
   ServicioHospital?: string;
   LocalizacionEgresado?: string;
   ServicioEgresoDescripcion?: string;
+  /** Derivado de (origen de admisión / centro asistencial) */
+  OrigenAdmisionDescripcion?: string;
+  /** Motivo / disposición de egreso */
+  DisposicionEgresoDescripcion?: string;
   /** Días de internación (solo visitas internadas) */
   DiasInternacion?: number | null;
   /** Conteos por tipo de información (desde el listado de búsqueda) */
@@ -64,6 +74,9 @@ export interface AdmissionSearchRow {
   CntProtocolos?: number;
   CntAdjuntos?: number;
   CntEvoluciones?: number;
+  /** Triage Manchester (1–5), si viene del listado */
+  IdClasificacionTriage?: number | null;
+  idClasificacionTriage?: number | null;
 }
 
 export interface AdmissionCatalogOption {
@@ -152,6 +165,8 @@ export interface AdmissionDatosPrincipalesUpdate {
   doctorAsistiendo?: number | null;
   tipoPaciente?: string;
   doctorCabecera?: number | null;
+  /** Reasignar paciente (solo internación I/H + permiso CAMBIAR_PACIENTE_INTERNACION). */
+  idPaciente?: number;
 }
 
 interface AdmissionSearchResponse {

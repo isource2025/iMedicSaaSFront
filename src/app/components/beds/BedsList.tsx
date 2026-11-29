@@ -44,7 +44,11 @@ const BedsList = () => {
 		setAutoRefresh,
 		refreshInterval,
 		setRefreshInterval,
-	} = useBedsManagement({ enableAutoRefresh: false, urlSector });
+	} = useBedsManagement({
+		enableAutoRefresh: true,
+		refreshIntervalMs: 15_000,
+		urlSector,
+	});
 
 	const [nursingModalOpen, setNursingModalOpen] = useState(false);
 	const [labModalOpen, setLabModalOpen] = useState(false);
@@ -87,7 +91,8 @@ const BedsList = () => {
 	}, [beds]);
 
 	const handleRefreshBeds = () => {
-		refreshBeds();
+		// Tras egreso/traslado/asignar: actualizar en silencio (sin Loader a pantalla completa).
+		void refreshBeds({ silent: true });
 		setLastUpdateTime(Date.now());
 	};
 

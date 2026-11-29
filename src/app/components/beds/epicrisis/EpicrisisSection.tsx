@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { limpiarSolicitudEpicrisisIa, useSolicitudAbrirEpicrisisIa } from './epicrisisIaStore';
 import { useBedSectionFetch } from '../contexts/useBedSectionQuery';
 import { useBedDetail } from '../contexts/BedDetailContext';
 import NuevaEpicrisisModal from './NuevaEpicrisisModal';
@@ -48,6 +49,14 @@ export default function EpicrisisSection({
 		() => (numeroVisita ? `/epicrisis/${numeroVisita}` : undefined),
 		[numeroVisita],
 	);
+
+	const solicitudIa = useSolicitudAbrirEpicrisisIa();
+	useEffect(() => {
+		if (activeSection !== 'epicrisis' || !numeroVisita || solicitudIa !== numeroVisita) return;
+		limpiarSolicitudEpicrisisIa();
+		setSelectedId(null);
+		setModalOpen(true);
+	}, [activeSection, numeroVisita, solicitudIa]);
 
 	const { data, isLoading, error, refetch } = useBedSectionFetch<any>({
 		enabled: !!epicrisisPath && activeSection === 'epicrisis',
@@ -282,6 +291,7 @@ export default function EpicrisisSection({
 					onClose={closeModal}
 					onSave={handleSave}
 					defaultIdVisita={numeroVisita}
+					pacienteNombre={patientName}
 					documentoPaciente={documentoPaciente}
 					bedSector={bedSector}
 					idEpicrisis={selectedId}

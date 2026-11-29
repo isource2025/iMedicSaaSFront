@@ -11,6 +11,7 @@ import {
 	applyIndicacionesNuevasVistoLocal,
 	getCachedBedsList,
 	getCachedBedsSector,
+	mergeBedsPreservingRefs,
 	normalizarSectorCamas,
 	sectorCamasCubre,
 	setCachedBedMeta,
@@ -93,11 +94,11 @@ function bedsErrorMessage(err: unknown): string {
 
 export type UseBedsManagementOptions = {
 	/**
-	 * Polling periódico de GET /beds.
-	 * Default false: la UI ya no expone auto-refresh; se actualiza al entrar / manual.
+	 * Polling periódico silencioso de GET /beds (sin loader).
+	 * Default false: activar solo en la grilla principal (`BedsList`).
 	 */
 	enableAutoRefresh?: boolean;
-	/** Intervalo si enableAutoRefresh (default 60s). */
+	/** Intervalo si enableAutoRefresh (default 15s). */
 	refreshIntervalMs?: number;
 	/** Sector de `?sector=` en la URL de la lista. */
 	urlSector?: string | null;
@@ -106,7 +107,7 @@ export type UseBedsManagementOptions = {
 export const useBedsManagement = (options: UseBedsManagementOptions = {}) => {
 	const {
 		enableAutoRefresh: enableAutoRefreshOpt = false,
-		refreshIntervalMs = 60_000,
+		refreshIntervalMs = 15_000,
 		urlSector = null,
 	} = options;
 
@@ -175,20 +176,37 @@ export const useBedsManagement = (options: UseBedsManagementOptions = {}) => {
 			const silent = opts?.silent === true;
 			const sector = String(opts?.sector ?? sectorFilter).trim() || 'all';
 			const gen = ++fetchGenRef.current;
-			if (!silent) setLoading(true);
-			setError(null);
+			if (!silent) {
+				setLoading(true);
+				setError(null);
+			}
 			try {
 				const data = applyIndicacionesNuevasVistoLocal(
 					await bedsService.getAllBeds(sector),
 				);
 				if (gen !== fetchGenRef.current) return;
-				signatureRef.current = bedsListSignature(data);
-				setBeds(data);
-				setLoadedSector(normalizarSectorCamas(sector));
+				const nextSig = bedsListSignature(data);
+				const sectorNorm = normalizarSectorCamas(sector);
+				const sameData = nextSig === signatureRef.current;
 				setCachedBedsList(data, undefined, idEmpresa, sector);
+				// Silencioso: solo tocar estado React si cambió algo (evita flicker / re-pintado).
+				if (silent && sameData) {
+					setLoadedSector(sectorNorm);
+					return;
+				}
+				signatureRef.current = nextSig;
+				if (silent) {
+					// Solo reemplaza referencias de camas distintas; el resto no se re-pinta.
+					setBeds((prev) => mergeBedsPreservingRefs(prev, data));
+					setError(null);
+				} else {
+					setBeds(data);
+				}
+				setLoadedSector(sectorNorm);
 			} catch (err: unknown) {
 				if (gen !== fetchGenRef.current) return;
-				setError(bedsErrorMessage(err));
+				// Fallo en background: no reemplazar la grilla por un error
+				if (!silent) setError(bedsErrorMessage(err));
 			} finally {
 				if (gen === fetchGenRef.current && !silent) setLoading(false);
 			}
@@ -205,15 +223,17 @@ export const useBedsManagement = (options: UseBedsManagementOptions = {}) => {
 			const { silent, necesitaEstados } = opts;
 			const sector = String(sectorFilter).trim() || 'all';
 			const gen = ++fetchGenRef.current;
-			if (!silent) setLoading(true);
-			setError(null);
+			if (!silent) {
+				setLoading(true);
+				setError(null);
+			}
 			try {
 				const boot = await bedsService.getBootstrap(sector);
 				if (gen !== fetchGenRef.current) return;
 				const data = applyIndicacionesNuevasVistoLocal(boot.beds);
-				signatureRef.current = bedsListSignature(data);
-				setBeds(data);
-				setLoadedSector(normalizarSectorCamas(sector));
+				const nextSig = bedsListSignature(data);
+				const sectorNorm = normalizarSectorCamas(sector);
+				const sameData = nextSig === signatureRef.current;
 				if (boot.sectores.length) {
 					setSectors(boot.sectores);
 				} else {
@@ -230,6 +250,16 @@ export const useBedsManagement = (options: UseBedsManagementOptions = {}) => {
 					idEmpresa,
 					sector,
 				);
+				if (!(silent && sameData)) {
+					signatureRef.current = nextSig;
+					if (silent) {
+						setBeds((prev) => mergeBedsPreservingRefs(prev, data));
+					} else {
+						setBeds(data);
+					}
+				}
+				setLoadedSector(sectorNorm);
+				if (silent) setError(null);
 				if (!silent) setLoading(false);
 				return;
 			} catch (err) {
@@ -404,7 +434,11 @@ export const useBedsManagement = (options: UseBedsManagementOptions = {}) => {
 			);
 	}, [beds, filter, sectorFilter, servicioFilter, searchTerm, tipoRecursoFilter]);
 
-	const refreshBeds = useCallback(() => fetchBeds({ silent: false }), [fetchBeds]);
+	/** Refresco de la grilla. `silent` (default false) evita loader/error y solo re-pinta si hay cambios. */
+	const refreshBeds = useCallback(
+		(opts?: { silent?: boolean }) => fetchBeds({ silent: opts?.silent === true }),
+		[fetchBeds],
+	);
 
 	// Al cambiar de sector, las camas en memoria son del sector anterior: filtrarlas daría
 	// "no se encontraron camas" hasta que llegue la respuesta. Se muestra el loader.

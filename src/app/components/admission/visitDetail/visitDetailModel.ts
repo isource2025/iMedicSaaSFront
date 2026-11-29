@@ -326,7 +326,7 @@ export const SECTIONS: SectionDef[] = [
   },
   {
     id: 'adjuntos',
-    label: 'Adjuntos',
+    label: 'Imágenes',
     group: 'documentacion',
     rows: (d) => arr(d.practicas?.adjuntos),
   },

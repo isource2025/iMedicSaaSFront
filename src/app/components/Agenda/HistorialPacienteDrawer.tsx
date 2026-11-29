@@ -57,8 +57,8 @@ export default function HistorialPacienteDrawer({
 		return () => document.removeEventListener('keydown', onKey);
 	}, [open, amplio, onOpenChange]);
 
-	const count = visits.length;
 	const tabLabel = open ? 'Ocultar historial del paciente' : 'Ver historial del paciente';
+	const contentReady = everOpened && puedeBuscar && !loading && !error;
 
 	return (
 		<div className={`${styles.root} ${amplio ? styles.rootAmplio : ''}`}>
@@ -76,7 +76,7 @@ export default function HistorialPacienteDrawer({
 				aria-label='Historial del paciente'
 				aria-hidden={!open}
 			>
-				<header className={styles.panelHeader}>
+				<header className={`${styles.panelHeader} ${styles.panelHeaderActionsOnly}`}>
 					<button
 						type='button'
 						className={styles.backBtn}
@@ -87,10 +87,6 @@ export default function HistorialPacienteDrawer({
 						</svg>
 						Volver a la atención
 					</button>
-					<div className={styles.panelTitleWrap}>
-						<h3 className={styles.panelTitle}>Historial del paciente</h3>
-						<p className={styles.panelSub}>{patient.ApellidoYNombre || 'Paciente'}</p>
-					</div>
 					<div className={styles.headerActions}>
 						<button
 							type='button'
@@ -127,7 +123,9 @@ export default function HistorialPacienteDrawer({
 					</div>
 				</header>
 
-				<div className={styles.panelBody}>
+				<div
+					className={`${styles.panelBody}${contentReady ? ` ${styles.panelBodyFlush}` : ''}`}
+				>
 					{!everOpened ? null : !puedeBuscar ? (
 						<p className={styles.state}>
 							Este turno no tiene DNI cargado, no se puede buscar el historial.
@@ -173,13 +171,15 @@ export default function HistorialPacienteDrawer({
 					viewBox='0 0 24 24'
 					fill='none'
 					stroke='currentColor'
-					strokeWidth='2.6'
+					strokeWidth='2.4'
 					aria-hidden
 				>
 					<path d='M15 6l-6 6 6 6' />
 				</svg>
-				{puedeBuscar && !loading && !error ? (
-					<span className={styles.tabBadge}>{count}</span>
+				{visits.length > 0 ? (
+					<span className={styles.tabBadge} aria-hidden>
+						{visits.length > 99 ? '99+' : visits.length}
+					</span>
 				) : null}
 			</button>
 		</div>

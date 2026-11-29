@@ -52,11 +52,25 @@ type Props = {
 	onBadgeClick?: (kind: ClinicalBadgeKind, numeroVisita: number) => void;
 	/** Badge actualmente expandido en el panel inline. */
 	activeKind?: ClinicalBadgeKind;
+	/** Estilo de tabs/pills (historial). */
+	asTabs?: boolean;
+	/** La pill activa se fusiona visualmente con el panel debajo. */
+	attached?: boolean;
 };
 
-export function VisitClinicalBadges({ row, onBadgeClick, activeKind }: Props) {
+export function VisitClinicalBadges({ row, onBadgeClick, activeKind, asTabs, attached }: Props) {
 	return (
-		<div className={styles.visitBadges} role="group" aria-label="Registros clínicos por tipo">
+		<div
+			className={[
+				styles.visitBadges,
+				asTabs ? styles.visitBadgesTabs : '',
+				attached ? styles.visitBadgesAttached : '',
+			]
+				.filter(Boolean)
+				.join(' ')}
+			role="group"
+			aria-label="Registros clínicos por tipo"
+		>
 			{BADGE_ITEMS.map(({ label, keys, title }) => {
 				const count = visitClinicalCount(row, ...keys);
 				const isActive = activeKind === label;

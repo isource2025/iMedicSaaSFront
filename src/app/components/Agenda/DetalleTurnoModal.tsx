@@ -21,11 +21,11 @@ import Loader from '../Loader/Loader';
 import styles from './DetalleTurnoModal.module.css';
 
 const TRIAGE_LABELS: Record<number, string> = {
-	1: 'Emergencia',
-	2: 'Muy urgente',
-	3: 'Urgente',
-	4: 'Normal',
-	5: 'No urgente',
+	1: 'EMERGENCIA',
+	2: 'MUY URGENTE',
+	3: 'URGENCIA MENOR',
+	4: 'ESTÁNDAR',
+	5: 'NO URGENTE',
 };
 
 interface Props {

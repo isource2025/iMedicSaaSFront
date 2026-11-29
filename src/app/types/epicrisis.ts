@@ -48,6 +48,20 @@ export interface EpicrisisIaDraft {
 	disclaimer?: string;
 }
 
+/** Generación de epicrisis IA en segundo plano (ver epicrisisIaJobs.service del backend). */
+export interface EpicrisisIaTrabajo {
+	id: string;
+	idVisita: number;
+	estado: 'procesando' | 'listo' | 'error';
+	progreso: number;
+	etapa: string;
+	detalle?: string | null;
+	creado: string;
+	actualizado: string;
+	resultado?: EpicrisisIaDraft | null;
+	error?: string | null;
+}
+
 export interface EpicrisisListResponse {
 	success: boolean;
 	data: Epicrisis[];

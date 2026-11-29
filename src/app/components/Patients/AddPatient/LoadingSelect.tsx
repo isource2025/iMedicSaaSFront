@@ -229,6 +229,134 @@ export default function CustomSelect({
         }
     }, [activeIndex]);
 
+    // Si el filtro achica la lista, mantener el índice dentro de rango.
+    useEffect(() => {
+        setActiveIndex((prev) => {
+            if (prev < 0) return prev;
+            if (filtered.length === 0) return -1;
+            return Math.min(prev, filtered.length - 1);
+        });
+    }, [filtered.length, searchTerm]);
+
+    const focusOption = (index: number) => {
+        if (index < 0 || index >= filtered.length) return;
+        setActiveIndex(index);
+        requestAnimationFrame(() => {
+            optionRefs.current[index]?.focus({ preventScroll: true });
+        });
+    };
+
+    const selectOptionAt = (index: number) => {
+        const opt = filtered[index];
+        if (!opt) return;
+        onChange(opt.value);
+        close();
+    };
+
+    /** Tab / flechas / Enter dentro del listado (buscador u opción activa). */
+    const handleListKeyDown = (
+        e: React.KeyboardEvent,
+        from: "search" | "option",
+        optionIndex?: number,
+    ) => {
+        if (e.key === "Escape") {
+            e.preventDefault();
+            close();
+            return;
+        }
+
+        if (e.key === "ArrowDown") {
+            e.preventDefault();
+            if (filtered.length === 0) return;
+            const base = from === "option" ? (optionIndex ?? activeIndex) : activeIndex;
+            const next = base < 0 ? 0 : (base + 1) % filtered.length;
+            focusOption(next);
+            return;
+        }
+
+        if (e.key === "ArrowUp") {
+            e.preventDefault();
+            if (filtered.length === 0) return;
+            const base = from === "option" ? (optionIndex ?? activeIndex) : activeIndex;
+            const next =
+                base <= 0 ? filtered.length - 1 : base - 1;
+            focusOption(next);
+            return;
+        }
+
+        if (e.key === "Enter") {
+            e.preventDefault();
+            if (from === "option" && optionIndex != null) {
+                selectOptionAt(optionIndex);
+                return;
+            }
+            // Desde el buscador: selecciona la activa, o la primera si hay resultados.
+            const idx = activeIndex >= 0 ? activeIndex : filtered.length > 0 ? 0 : -1;
+            if (idx >= 0) selectOptionAt(idx);
+            return;
+        }
+
+        if (e.key === "Tab") {
+            if (filtered.length === 0) {
+                // Sin resultados: cerrar y devolver foco al trigger.
+                e.preventDefault();
+                close();
+                return;
+            }
+
+            if (!e.shiftKey) {
+                // Tab → siguiente opción (desde buscador: primera).
+                e.preventDefault();
+                if (from === "search") {
+                    focusOption(0);
+                    return;
+                }
+                const cur = optionIndex ?? activeIndex;
+                if (cur < filtered.length - 1) {
+                    focusOption(cur + 1);
+                } else {
+                    // Última opción: cerrar y dejar que el foco siga al próximo control.
+                    setIsOpen(false);
+                    setSearchTerm("");
+                    // Mover foco al siguiente elemento enfocable fuera del portal.
+                    requestAnimationFrame(() => {
+                        triggerRef.current?.focus();
+                        // Simular tab nativo al siguiente control.
+                        const focusables = Array.from(
+                            document.querySelectorAll<HTMLElement>(
+                                'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+                            ),
+                        ).filter(
+                            (el) =>
+                                !el.closest(`#${CSS.escape(`${name}-listbox`)}`) &&
+                                el.offsetParent !== null,
+                        );
+                        const trigger = triggerRef.current;
+                        const i = trigger ? focusables.indexOf(trigger) : -1;
+                        const next = i >= 0 ? focusables[i + 1] : null;
+                        next?.focus();
+                    });
+                }
+                return;
+            }
+
+            // Shift+Tab
+            e.preventDefault();
+            if (from === "search") {
+                // Volver al trigger y cerrar.
+                close();
+                return;
+            }
+            const cur = optionIndex ?? activeIndex;
+            if (cur <= 0) {
+                setActiveIndex(-1);
+                requestAnimationFrame(() => searchInputRef.current?.focus());
+            } else {
+                focusOption(cur - 1);
+            }
+        }
+    };
+
     return (
         <div
             className={`${label ? (compact ? styles.formGroupCompact : styles.formGroup) : ""}`}
@@ -304,47 +432,17 @@ export default function CustomSelect({
                     >
                         <div className={styles.searchBar}>
                             <input
-                                ref={searchInputRef} // NEW
+                                ref={searchInputRef}
                                 className={styles.searchInput}
                                 type="text"
                                 placeholder="Buscar…"
                                 value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                                aria-label="Buscar opción"
-                                onKeyDown={(e) => {
-                                    if (e.key === "Escape") {
-                                        e.preventDefault();
-                                        close(); // NEW: cerrar con Esc
-                                    }
-                                    if (e.key === "Tab" && !e.shiftKey) {
-                                        // dejar que Tab salga del dropdown y siga al próximo control
-                                        setIsOpen(false);
-                                    } else if (e.key === "ArrowDown") {
-                                        e.preventDefault();
-                                        setActiveIndex((prev) =>
-                                            prev < filtered.length - 1
-                                                ? prev + 1
-                                                : 0
-                                        );
-                                    } else if (e.key === "ArrowUp") {
-                                        e.preventDefault();
-                                        setActiveIndex((prev) =>
-                                            prev > 0
-                                                ? prev - 1
-                                                : filtered.length - 1
-                                        );
-                                    } else if (
-                                        e.key === "Enter" &&
-                                        activeIndex >= 0
-                                    ) {
-                                        e.preventDefault();
-                                        const opt = filtered[activeIndex];
-                                        if (opt) {
-                                            onChange(opt.value);
-                                            close();
-                                        }
-                                    }
+                                onChange={(e) => {
+                                    setSearchTerm(e.target.value);
+                                    setActiveIndex(-1);
                                 }}
+                                aria-label="Buscar opción"
+                                onKeyDown={(e) => handleListKeyDown(e, "search")}
                                 onMouseDown={(e) => e.stopPropagation()}
                             />
                         </div>
@@ -377,7 +475,7 @@ export default function CustomSelect({
                                             }`}
                                             role="option"
                                             id={
-                                                mismoValor(opt.value, value)
+                                                i === activeIndex
                                                     ? `${name}-active`
                                                     : undefined
                                             }
@@ -389,13 +487,9 @@ export default function CustomSelect({
                                                 onChange(opt.value);
                                                 close();
                                             }}
-                                            onKeyDown={(e) => {
-                                                if (e.key === "Enter") {
-                                                    e.preventDefault();
-                                                    onChange(opt.value);
-                                                    close();
-                                                }
-                                            }}
+                                            onKeyDown={(e) =>
+                                                handleListKeyDown(e, "option", i)
+                                            }
                                         >
                                             {showGroup ? (
                                                 <div className={styles.optionGroupHead} aria-hidden>

@@ -53,6 +53,7 @@ import type {
 import type { DiagnosticoCie10 } from '@/app/types/diagnosticos';
 import type { Personal } from '@/app/types/personal';
 import { claseRequiereUbicacion } from '@/app/utils/clasePacienteUbicacion';
+import { usePermiso } from '@/app/hooks/usePermiso';
 
 import styles from '@/app/components/admission/NuevaAdmision/styles.module.css';
 
@@ -199,6 +200,7 @@ function requisitoDesdeCatalogo(r: RequisitoCobertura): RequisitoFormulario {
 export default function NuevaAdmisionClient() {
   const router = useRouter();
   const params = useSearchParams();
+  const { puede } = usePermiso();
 
   const numeroVisitaUrl = Number(params.get('numeroVisita') || 0);
   const enEdicion = Number.isFinite(numeroVisitaUrl) && numeroVisitaUrl > 0;
@@ -206,6 +208,8 @@ export default function NuevaAdmisionClient() {
 
   const [form, setForm] = useState<FormState>(formInicial);
   const [paciente, setPaciente] = useState<PacienteElegido | null>(null);
+  /** IdPaciente cargado al abrir edición; si cambia al guardar → reasignación. */
+  const [idPacienteOriginal, setIdPacienteOriginal] = useState<number | null>(null);
   const [ultimaVisita, setUltimaVisita] = useState<UltimaVisitaPaciente | null>(null);
   const [cama, setCama] = useState<CamaSeleccionada | null>(null);
 
@@ -225,8 +229,9 @@ export default function NuevaAdmisionClient() {
 
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
+  const [mensajeOk, setMensajeOk] = useState('');
   const [creada, setCreada] = useState<AdmisionCreada | null>(null);
-  const [modoExito, setModoExito] = useState<'alta' | 'edicion' | null>(null);
+  const [modoExito, setModoExito] = useState<'alta' | null>(null);
 
   const [profBusqueda, setProfBusqueda] = useState('');
   const [profCampo, setProfCampo] = useState<CampoProfesional | null>(null);
@@ -241,6 +246,10 @@ export default function NuevaAdmisionClient() {
     form.clasePaciente,
     catalogos?.clasesPaciente,
   );
+  const puedeCambiarPacienteInternacion =
+    enEdicion &&
+    requiereUbicacion &&
+    puede('ADMISION.NUEVA.CAMBIAR_PACIENTE_INTERNACION');
   const bloqueado = guardando || Boolean(creada);
 
   // Limpia borradores viejos de sesiones anteriores (ya no se usan).
@@ -269,10 +278,12 @@ export default function NuevaAdmisionClient() {
     setCreada(null);
     setModoExito(null);
     setError('');
+    setMensajeOk('');
     setCama(null);
     setAcompanantesPendientes([]);
     setNovedadesPendientes([]);
     setUltimaVisita(null);
+    setIdPacienteOriginal(null);
 
     if (enEdicion) {
       let vigente = true;
@@ -290,9 +301,11 @@ export default function NuevaAdmisionClient() {
           ]);
           if (!vigente) return;
 
+          const idPac = Number(v.IdPaciente);
           const cob = v.Cliente != null && Number(v.Cliente) > 0 ? String(v.Cliente) : '';
+          setIdPacienteOriginal(Number.isFinite(idPac) && idPac > 0 ? idPac : null);
           setPaciente({
-            idPaciente: Number(v.IdPaciente),
+            idPaciente: idPac,
             apellidoyNombre: String(v.ApellidoYNombre || pacienteDb?.ApellidoyNombre || '').trim(),
             documento: String(v.NumeroDocumento || pacienteDb?.NumeroDocumento || '').trim(),
             numeroHC: String(v.NumeroHC || pacienteDb?.NumeroHC || '').trim(),
@@ -307,6 +320,7 @@ export default function NuevaAdmisionClient() {
         } catch (e) {
           if (!vigente) return;
           setPaciente(null);
+          setIdPacienteOriginal(null);
           setForm(formInicial());
           setError(admissionApiErrorMessage(e, 'No se pudo cargar la admisión'));
         } finally {
@@ -568,8 +582,23 @@ export default function NuevaAdmisionClient() {
       return;
     }
 
+    const pacienteCambio =
+      enEdicion &&
+      puedeCambiarPacienteInternacion &&
+      paciente &&
+      idPacienteOriginal != null &&
+      paciente.idPaciente !== idPacienteOriginal;
+
+    if (pacienteCambio) {
+      const ok = window.confirm(
+        `¿Reasignar la admisión N° ${numeroVisitaUrl} al paciente ${paciente.apellidoyNombre || paciente.idPaciente}?`,
+      );
+      if (!ok) return;
+    }
+
     setGuardando(true);
     setError('');
+    setMensajeOk('');
 
     try {
       if (enEdicion) {
@@ -589,11 +618,14 @@ export default function NuevaAdmisionClient() {
           doctorAsistiendo: form.doctorAsistiendo ? Number(form.doctorAsistiendo) : 0,
           tipoPaciente: form.tipoPaciente || undefined,
           doctorCabecera: form.doctorCabecera ? Number(form.doctorCabecera) : null,
+          ...(pacienteCambio ? { idPaciente: paciente!.idPaciente } : {}),
         });
 
+        let obsOk = true;
         try {
           await visitaAcompanantesService.guardarObservacion(numeroVisitaUrl, form.observaciones);
         } catch {
+          obsOk = false;
           setError(
             'La admisión se actualizó, pero no se pudo guardar la observación. Completala desde acompañantes y novedades.',
           );
@@ -604,14 +636,9 @@ export default function NuevaAdmisionClient() {
           await subirArchivo(numeroVisitaUrl, r.valor, r.archivo!);
         }
 
-        setCreada({
-          numeroVisita: numeroVisitaUrl,
-          idPaciente: paciente!.idPaciente,
-          paciente: paciente!.apellidoyNombre,
-          requisitos: requisitos.map((r) => r.valor),
-          cama: null,
-        });
-        setModoExito('edicion');
+        if (pacienteCambio) setIdPacienteOriginal(paciente!.idPaciente);
+        // Edición: quedar en el formulario (sin pantalla de éxito).
+        if (obsOk) setMensajeOk('Admisión actualizada.');
         return;
       }
 
@@ -709,7 +736,7 @@ export default function NuevaAdmisionClient() {
     return (
       <div className={styles.pagina}>
         <div className={styles.exito}>
-          <h1>{modoExito === 'edicion' ? 'Admisión actualizada' : 'Admisión creada'}</h1>
+          <h1>Admisión creada</h1>
           <p className={styles.exitoNumero}>N° de visita {creada.numeroVisita}</p>
           <p>{creada.paciente}</p>
           {error ? <p className={styles.avisoCama}>{error}</p> : null}
@@ -785,6 +812,7 @@ export default function NuevaAdmisionClient() {
         </p>
       </header>
 
+      {mensajeOk && <div className={styles.okBanner}>{mensajeOk}</div>}
       {error && <div className={styles.errorBanner}>{error}</div>}
 
       <div className={styles.bloque}>
@@ -801,7 +829,8 @@ export default function NuevaAdmisionClient() {
             window.setTimeout(() => document.getElementById('fechaAdmision')?.focus(), 0);
           }}
           onLimpiar={() => setPaciente(null)}
-          disabled={bloqueado || enEdicion}
+          disabled={bloqueado || (enEdicion && !puedeCambiarPacienteInternacion)}
+          permitirCambioInternacion={puedeCambiarPacienteInternacion}
         />
         {paciente && ultimaVisita && !enEdicion && (
           <p className={styles.sugerenciaUltimaVisita}>

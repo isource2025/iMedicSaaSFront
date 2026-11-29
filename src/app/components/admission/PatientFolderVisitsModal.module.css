@@ -12,6 +12,103 @@
 	font-weight: 500;
 }
 
+.patientCard {
+	display: flex;
+	flex-direction: column;
+	gap: 0.65rem;
+	padding: 0.85rem 1rem;
+	margin: 0 0 0.75rem;
+	border-radius: 0;
+	background: #e3f2f7;
+	border-bottom: 1px solid #c5e4ee;
+	box-shadow: none;
+	position: sticky;
+	top: 0;
+	z-index: 2;
+}
+
+/* En el drawer flush: card a borde superior, sin franja blanca. */
+.patientCardBleed {
+	margin: 0 -1rem 0.75rem;
+	padding: 0.85rem 1rem;
+}
+
+.patientCardTop {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 0.75rem;
+	flex-wrap: wrap;
+}
+
+.patientCardActions {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+	flex-shrink: 0;
+}
+
+.patientCardIdentity {
+	min-width: 0;
+	flex: 1;
+}
+
+.patientCardEyebrow {
+	margin: 0;
+	font-size: 0.65rem;
+	font-weight: 700;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+	color: #64748b;
+}
+
+.patientCardDoc {
+	margin: 0.2rem 0 0;
+	font-size: 0.88rem;
+	font-weight: 500;
+	letter-spacing: 0.06em;
+	color: #64748b;
+}
+
+.patientCardName {
+	margin: 0.1rem 0 0;
+	font-size: 1.05rem;
+	font-weight: 750;
+	color: #0083a9;
+	text-transform: uppercase;
+	line-height: 1.25;
+	letter-spacing: -0.01em;
+}
+
+.patientCardGrid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+	gap: 0.5rem 0.85rem;
+}
+
+.patientCardFact {
+	display: flex;
+	flex-direction: column;
+	gap: 0.12rem;
+	min-width: 0;
+}
+
+.patientCardLbl {
+	font-size: 0.62rem;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: #94a3b8;
+}
+
+.patientCardVal {
+	font-size: 0.84rem;
+	font-weight: 650;
+	color: #0f172a;
+	line-height: 1.25;
+	word-break: break-word;
+}
+
 .mainTabs {
 	display: flex;
 	gap: 4px;
@@ -75,7 +172,7 @@
 .list {
 	display: flex;
 	flex-direction: column;
-	gap: 10px;
+	gap: 0.65rem;
 	padding-bottom: 8px;
 	max-height: min(68vh, 640px);
 	overflow-y: auto;
@@ -99,13 +196,26 @@
 	background: #fff;
 	border: 1px solid #e2e8f0;
 	border-radius: 10px;
-	padding: 12px 14px;
+	padding: 0.85rem 0.95rem;
+	box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
 }
 
+.badgeReveal {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	margin-top: 0.45rem;
+}
+
+/* Contenido anclado a la tab activa (mismo celeste) */
 .inlinePanel {
-	margin-top: 10px;
-	padding-top: 10px;
-	border-top: 1px dashed #e2e8f0;
+	margin-top: 0;
+	padding: 0.75rem 0.85rem;
+	border: 1px solid #c5e4ee;
+	border-radius: 0 10px 10px 10px;
+	background: #f0f9fc;
+	position: relative;
+	z-index: 0;
 }
 
 .detailError {
@@ -129,7 +239,8 @@
 .visitTitle {
 	color: #0f172a;
 	font-weight: 800;
-	font-size: 0.95rem;
+	font-size: 1rem;
+	letter-spacing: -0.01em;
 }
 
 .visitDate {
@@ -178,31 +289,34 @@
 }
 
 .exportGeneralBtn {
-	border: 1px solid #cbd5e1;
+	border: 1px solid #94a3b8;
 	background: #fff;
 	color: #0f172a;
 	font-size: 0.78rem;
-	font-weight: 600;
+	font-weight: 650;
 	font-family: inherit;
-	padding: 0.35rem 0.7rem;
+	padding: 0.4rem 0.75rem;
 	border-radius: 8px;
 	cursor: pointer;
+	flex-shrink: 0;
 }
 
 .exportGeneralBtn:hover {
-	background: #f8fafc;
-	border-color: #94a3b8;
+	background: #f0f9fc;
+	border-color: #0083a9;
+	color: #0083a9;
 }
 
 .visitPrincipalInfo {
 	display: flex;
 	flex-direction: column;
 	gap: 4px;
-	margin: 0 0 8px;
-	padding: 8px 10px;
-	background: #f8fafc;
-	border-radius: 8px;
-	border: 1px solid #e2e8f0;
+	margin: 0 0 0.65rem;
+	padding: 0.45rem 0 0.15rem;
+	background: transparent;
+	border: none;
+	border-top: 1px solid #f1f5f9;
+	border-radius: 0;
 }
 
 .visitDx,
@@ -371,11 +485,11 @@
 	}
 
 	.visitCard {
-		padding: 10px;
+		padding: 0.75rem 0.8rem;
 	}
 
 	.visitTitle {
-		font-size: 0.88rem;
+		font-size: 0.92rem;
 	}
 
 	.visitDate {

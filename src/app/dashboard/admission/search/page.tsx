@@ -14,14 +14,17 @@ import { useAdmissionVisitDetail } from '@/app/hooks/useAdmissionVisitDetail';
 import Loader from '@/app/components/Loader/Loader';
 import CustomSelect from '@/app/components/Patients/AddPatient/LoadingSelect';
 import AdmissionSearchPdfPreviewModal from '@/app/components/admission/AdmissionSearchPdfPreviewModal';
-import AdjuntosModal from '@/app/components/beds/adjuntos/AdjuntosModal';
-import pacsStyles from '@/app/components/pacs/Pacs.module.css';
+import AdmissionOtrasFuncionesMenu from '@/app/components/admission/AdmissionOtrasFuncionesMenu';
+import AdmissionVisitaInformePdfModal from '@/app/components/admission/AdmissionVisitaInformePdfModal';
+import { CeldaTriage } from '@/app/components/Agenda/AgendaTurnoTablaCeldas';
+import { FileSearch } from 'lucide-react';
 import styles from './search.module.css';
 import sharedStyles from '../tables/tables.module.css';
 import { formatDMY } from '@/app/utils/admissionDatePeriod';
 import { groupRowsByPatient } from '@/app/utils/admissionSearchUtils';
 import { interpretarBusquedaUnificada } from '@/app/utils/busquedaPaciente';
 import DateInputDMY from '@/app/components/UI/DateInputDMY';
+import type { InformeVisitaKind } from '@/app/utils/pdfInformesVisita';
 
 const PAGE_LIMIT = 25;
 const PREFETCH_WINDOW = 5;
@@ -112,6 +115,13 @@ function formatDocumento(raw: string | number | null | undefined): string {
   return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 }
 
+function triageNivel(row: AdmissionSearchRow): number | null {
+  const raw = row.IdClasificacionTriage ?? row.idClasificacionTriage;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < 1 || n > 5) return null;
+  return n;
+}
+
 function iaLabel(row: AdmissionSearchRow): string {
   const c = String(row.ClasePaciente || '').trim().toUpperCase();
   if (c === 'I' || c === 'A') return c;
@@ -188,8 +198,14 @@ function AdmissionSearchPageContent() {
   const [sectores, setSectores] = useState<{ Valor: string; Descripcion: string }[]>([]);
   const [loadingSectores, setLoadingSectores] = useState(true);
   const [pdfPreviewOpen, setPdfPreviewOpen] = useState(false);
-  const [adjuntosVisita, setAdjuntosVisita] = useState<number | null>(null);
-  const cerrarAdjuntos = useCallback(() => setAdjuntosVisita(null), []);
+  const [informePdf, setInformePdf] = useState<{
+    numeroVisita: number;
+    kind: InformeVisitaKind;
+  } | null>(null);
+  const abrirInformeVisita = useCallback((kind: InformeVisitaKind, numeroVisita: number) => {
+    setInformePdf({ kind, numeroVisita });
+  }, []);
+  const cerrarInformeVisita = useCallback(() => setInformePdf(null), []);
   const [folderModal, setFolderModal] = useState<{
     patient: AdmissionSearchRow;
     visits: AdmissionSearchRow[];
@@ -534,6 +550,9 @@ function AdmissionSearchPageContent() {
     <div className={styles.container}>
       <div className={styles.pageHeader}>
         <div className={styles.pageIntro}>
+          <span className={styles.pageTitleIcon} aria-hidden>
+            <FileSearch size={22} strokeWidth={2} />
+          </span>
           <h1 className={styles.pageTitle}>Consulta general de admisiones</h1>
         </div>
         <div className={styles.pageKpis}>
@@ -741,16 +760,20 @@ function AdmissionSearchPageContent() {
               <div className={styles.resultsTableHead}>
                 <table className={`${sharedStyles.table} ${styles.resultsTable}`}>
                   <colgroup>
+                    <col className={styles.colTm} />
                     <col className={styles.colIa} />
                     <col className={styles.colVisita} />
                     <col className={styles.colPaciente} />
+                    <col className={styles.colLocalidad} />
                     <col className={styles.colCobertura} />
                     <col className={styles.colSector} />
                     <col className={styles.colFechas} />
+                    <col className={styles.colDerivado} />
                     <col className={styles.colAcciones} />
                   </colgroup>
                   <thead>
                     <tr>
+                      <th title="Triage Manchester">TM</th>
                       <th>I/A</th>
                       <th className={styles.thNowrap}>
                         <div className={styles.thStack}>
@@ -772,6 +795,7 @@ function AdmissionSearchPageContent() {
                           <span className={styles.thSub}>DNI</span>
                         </div>
                       </th>
+                      <th>Localidad</th>
                       <th>Cobertura</th>
                       <th>
                         <div className={styles.thStack}>
@@ -783,6 +807,12 @@ function AdmissionSearchPageContent() {
                         <div className={styles.thStack}>
                           <span>Ingreso</span>
                           <span>Egreso</span>
+                        </div>
+                      </th>
+                      <th>
+                        <div className={styles.thStack}>
+                          <span>Derivado de</span>
+                          <span>Motivo egreso</span>
                         </div>
                       </th>
                       <th>Acciones</th>
@@ -801,24 +831,30 @@ function AdmissionSearchPageContent() {
                 <div className={loading ? styles.resultsDimmed : undefined}>
                   <table className={`${sharedStyles.table} ${styles.resultsTable}`}>
                     <colgroup>
+                      <col className={styles.colTm} />
                       <col className={styles.colIa} />
                       <col className={styles.colVisita} />
                       <col className={styles.colPaciente} />
+                      <col className={styles.colLocalidad} />
                       <col className={styles.colCobertura} />
                       <col className={styles.colSector} />
                       <col className={styles.colFechas} />
+                      <col className={styles.colDerivado} />
                       <col className={styles.colAcciones} />
                     </colgroup>
                     <tbody>
                       {rows.length === 0 && !loading ? (
                         <tr>
-                          <td colSpan={7} className={styles.empty}>
+                          <td colSpan={10} className={styles.empty}>
                             Sin resultados
                           </td>
                         </tr>
                       ) : rows.length === 0 ? null : (
                         rows.map((row) => (
                           <tr key={row.NumeroVisita}>
+                            <td>
+                              <CeldaTriage compact nivel={triageNivel(row)} />
+                            </td>
                             <td>{iaLabel(row)}</td>
                             <td>
                               <div className={styles.cellStack}>
@@ -844,6 +880,14 @@ function AdmissionSearchPageContent() {
                                   DNI {formatDocumento(row.NumeroDocumento)}
                                 </span>
                               </div>
+                            </td>
+                            <td>
+                              <span
+                                className={styles.cellPrimary}
+                                title={String(row.Localidad || '').trim() || undefined}
+                              >
+                                {String(row.Localidad || '').trim() || '—'}
+                              </span>
                             </td>
                             <td>
                               <div className={styles.cellStack}>
@@ -886,6 +930,24 @@ function AdmissionSearchPageContent() {
                               </div>
                             </td>
                             <td>
+                              <div className={styles.cellStack}>
+                                <span
+                                  className={styles.cellPrimary}
+                                  title={String(row.OrigenAdmisionDescripcion || '').trim() || undefined}
+                                >
+                                  {String(row.OrigenAdmisionDescripcion || '').trim() || '—'}
+                                </span>
+                                <span
+                                  className={styles.cellSub}
+                                  title={
+                                    String(row.DisposicionEgresoDescripcion || '').trim() || undefined
+                                  }
+                                >
+                                  {String(row.DisposicionEgresoDescripcion || '').trim() || '—'}
+                                </span>
+                              </div>
+                            </td>
+                            <td>
                               <div className={styles.rowActions}>
                                 <button
                                   type="button"
@@ -895,14 +957,10 @@ function AdmissionSearchPageContent() {
                                   Modificar
                                 </button>
                                 {row.NumeroVisita ? (
-                                  <button
-                                    type="button"
-                                    className={pacsStyles.imagesBtn}
-                                    title="Ver archivos adjuntos de la visita"
-                                    onClick={() => setAdjuntosVisita(Number(row.NumeroVisita))}
-                                  >
-                                    Imágenes
-                                  </button>
+                                  <AdmissionOtrasFuncionesMenu
+                                    numeroVisita={Number(row.NumeroVisita)}
+                                    onSelect={abrirInformeVisita}
+                                  />
                                 ) : null}
                                 <VisitClinicalBadges row={row} onBadgeClick={handleBadgeClick} />
                               </div>
@@ -945,7 +1003,11 @@ function AdmissionSearchPageContent() {
                       </p>
                       <p className={styles.admissionCardPatient}>{row.ApellidoYNombre}</p>
                       <p className={styles.admissionCardMeta}>
-                        I/A {iaLabel(row)} · DNI {formatDocumento(row.NumeroDocumento)}
+                        TM <CeldaTriage compact nivel={triageNivel(row)} /> · I/A {iaLabel(row)} ·
+                        DNI {formatDocumento(row.NumeroDocumento)}
+                      </p>
+                      <p className={styles.admissionCardMeta}>
+                        Localidad: {String(row.Localidad || '').trim() || '—'}
                       </p>
                       <p className={styles.admissionCardMeta}>
                         {String(row.CoberturaOS || '').trim() || 'Sin OS'} · SSN{' '}
@@ -954,6 +1016,11 @@ function AdmissionSearchPageContent() {
                       <p className={styles.admissionCardMeta}>
                         {String(row.Sector || '').trim() || '—'} / Hab.{' '}
                         {String(row.Habitacion || '').trim() || '—'} · {diagnosticoLabel(row)}
+                      </p>
+                      <p className={styles.admissionCardMeta}>
+                        Derivado:{' '}
+                        {String(row.OrigenAdmisionDescripcion || '').trim() || '—'} · Motivo egreso:{' '}
+                        {String(row.DisposicionEgresoDescripcion || '').trim() || '—'}
                       </p>
                       <div className={styles.rowActions}>
                         <button
@@ -964,14 +1031,10 @@ function AdmissionSearchPageContent() {
                           Modificar
                         </button>
                         {row.NumeroVisita ? (
-                          <button
-                            type="button"
-                            className={pacsStyles.imagesBtn}
-                            title="Ver archivos adjuntos de la visita"
-                            onClick={() => setAdjuntosVisita(Number(row.NumeroVisita))}
-                          >
-                            Imágenes
-                          </button>
+                          <AdmissionOtrasFuncionesMenu
+                            numeroVisita={Number(row.NumeroVisita)}
+                            onSelect={abrirInformeVisita}
+                          />
                         ) : null}
                         <VisitClinicalBadges row={row} onBadgeClick={handleBadgeClick} />
                       </div>
@@ -1091,13 +1154,13 @@ function AdmissionSearchPageContent() {
         total={total}
       />
 
-      {adjuntosVisita != null ? (
-        <AdjuntosModal
-          numeroVisita={adjuntosVisita}
-          isOpen
-          onClose={cerrarAdjuntos}
-        />
-      ) : null}
+      <AdmissionVisitaInformePdfModal
+        isOpen={informePdf != null}
+        onClose={cerrarInformeVisita}
+        numeroVisita={informePdf?.numeroVisita ?? null}
+        kind={informePdf?.kind ?? null}
+      />
+
     </div>
   );
 }

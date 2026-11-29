@@ -153,13 +153,42 @@ export function setCachedBedMeta(
 	};
 }
 
+/** Firma de una sola cama (para merge silencioso sin re-pintar el resto). */
+export function bedItemSignature(b: Bed): string {
+	return `${b.id}|${b.estado}|${b.valorEstadoOriginal ?? ''}|${b.numeroVisita}|${b.NombrePaciente}|${b.documentoPaciente}|${b.tipoRecurso}|${b.servicioMedicoDescripcion ?? ''}|${b.fechaIngresoSQL ?? b.fechaIngreso ?? ''}|${b.indicacionesNuevasEnfermeria ?? 0}|${b.estudiosRespondidos ?? 0}`;
+}
+
 export function bedsListSignature(beds: Bed[]): string {
-	return beds
-		.map(
-			(b) =>
-				`${b.id}|${b.estado}|${b.numeroVisita}|${b.NombrePaciente}|${b.documentoPaciente}|${b.tipoRecurso}|${b.indicacionesNuevasEnfermeria ?? 0}|${b.estudiosRespondidos ?? 0}`,
-		)
-		.join(';');
+	return beds.map(bedItemSignature).join(';');
+}
+
+/**
+ * Une la lista nueva con la anterior reutilizando la misma referencia de objeto
+ * en las camas sin cambios. Si nada cambió, devuelve `prev` (React no re-renderiza).
+ */
+export function mergeBedsPreservingRefs(prev: Bed[], next: Bed[]): Bed[] {
+	if (!prev.length) return next;
+	if (!next.length) return next;
+	const prevById = new Map(prev.map((b) => [b.id, b]));
+	let changed = prev.length !== next.length;
+	const merged = next.map((n, i) => {
+		const p = prevById.get(n.id);
+		if (p && bedItemSignature(p) === bedItemSignature(n)) {
+			if (prev[i] !== p) changed = true;
+			return p;
+		}
+		changed = true;
+		return n;
+	});
+	if (!changed) {
+		for (let i = 0; i < prev.length; i++) {
+			if (prev[i] !== merged[i]) {
+				changed = true;
+				break;
+			}
+		}
+	}
+	return changed ? merged : prev;
 }
 
 /** Tras entrar al detalle (enfermería), el badge debe desaparecer en la lista cacheada. */

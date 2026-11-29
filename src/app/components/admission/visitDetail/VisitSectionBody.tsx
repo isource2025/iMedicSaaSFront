@@ -139,14 +139,16 @@ function Table({ head, children, foot }: { head: ReactNode; children: ReactNode;
 // Secciones
 // ---------------------------------------------------------------------------
 
-function HciCard({ r }: { r: Row }) {
+function HciCard({ r, hidePatientSnapshot }: { r: Row; hidePatientSnapshot?: boolean }) {
   const extra = Object.entries(HCI_CAMPOS_TEXTO_LIBRE).filter(([field]) => str(r[field]));
   const exam = buildHCIPhysicalExamSections(r)
     .filter((sec) => sec.campos.length)
     .sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
-  const filiatorios = buildPacienteFields(r as DatosFiliatoriosPaciente).filter(
-    (f) => f.label !== 'Atención' && f.value,
-  );
+  const filiatorios = hidePatientSnapshot
+    ? []
+    : buildPacienteFields(r as DatosFiliatoriosPaciente).filter(
+        (f) => f.label !== 'Atención' && f.value,
+      );
   const vacio = !str(r.MotivoConsulta) && !str(r.EnfermedadActual) && !extra.length && !exam.length;
   return (
     <RecordCard
@@ -770,7 +772,7 @@ const EMPTY_MSG: Record<VisitSectionId, string> = {
   balanceHidrico: 'No hay registros de balance hídrico.',
   dietas: 'No hay dietas registradas.',
   insumos: 'No hay insumos cargados.',
-  adjuntos: 'No hay adjuntos.',
+  adjuntos: 'No hay imágenes.',
 };
 
 export type VisitSectionBodyProps = {
@@ -780,6 +782,7 @@ export type VisitSectionBodyProps = {
   filtered?: boolean;
   numeroVisita: number | null;
   allowAdjuntosUpload?: boolean;
+  hidePatientSnapshot?: boolean;
   onReloadData?: () => void;
 };
 
@@ -789,6 +792,7 @@ export default function VisitSectionBody({
   filtered,
   numeroVisita,
   allowAdjuntosUpload,
+  hidePatientSnapshot,
   onReloadData,
 }: VisitSectionBodyProps) {
   if (id === 'adjuntos') {
@@ -813,7 +817,11 @@ export default function VisitSectionBody({
       return (
         <div className={s.cardList}>
           {rows.map((r, i) => (
-            <HciCard key={str(r.IdHCIngreso) || i} r={r} />
+            <HciCard
+              key={str(r.IdHCIngreso) || i}
+              r={r}
+              hidePatientSnapshot={hidePatientSnapshot}
+            />
           ))}
         </div>
       );

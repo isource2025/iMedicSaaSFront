@@ -23,6 +23,7 @@ const ROTULO_ACCION: Record<string, string> = {
 	MARCAR_VISTO: 'Marcar visto',
 	VER_TODOS: 'Ver todos',
 	SOLO_PROPIA: 'Solo propia',
+	CAMBIAR_PACIENTE_INTERNACION: 'Cambiar paciente (internación)',
 };
 
 type Props = {

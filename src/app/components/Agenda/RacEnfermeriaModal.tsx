@@ -1,6 +1,6 @@
-﻿'use client';
+'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useToast } from '@/app/components/UI/ToastProvider';
 import { useAppContext } from '@/app/contexts/AppContext';
 import { authService } from '@/app/services/authService';
@@ -30,8 +30,8 @@ interface TriageNivel {
 const TRIAGE_NIVELES: TriageNivel[] = [
 	{
 		id: 1,
-		color: '#ef4444',
-		colorInner: '#b91c1c',
+		color: '#FF0000',
+		colorInner: '#CC0000',
 		colorTexto: '#fff',
 		tiempo: 'Inmediato',
 		titulo: 'EMERGENCIA',
@@ -39,17 +39,17 @@ const TRIAGE_NIVELES: TriageNivel[] = [
 	},
 	{
 		id: 2,
-		color: '#f97316',
-		colorInner: '#c2410c',
-		colorTexto: '#fff',
+		color: '#FFBF00',
+		colorInner: '#E0A800',
+		colorTexto: '#1e293b',
 		tiempo: 'Hasta 10 min',
 		titulo: 'MUY URGENTE',
 		descripcion: 'Riesgo de deterioro grave',
 	},
 	{
 		id: 3,
-		color: '#facc15',
-		colorInner: '#ca8a04',
+		color: '#FFFF00',
+		colorInner: '#E0E000',
 		colorTexto: '#1e293b',
 		tiempo: '1 a 3 horas',
 		titulo: 'URGENCIA MENOR',
@@ -57,8 +57,8 @@ const TRIAGE_NIVELES: TriageNivel[] = [
 	},
 	{
 		id: 4,
-		color: '#22c55e',
-		colorInner: '#15803d',
+		color: '#00B050',
+		colorInner: '#009040',
 		colorTexto: '#fff',
 		tiempo: 'Hasta 4 horas',
 		titulo: 'ESTÁNDAR',
@@ -66,8 +66,8 @@ const TRIAGE_NIVELES: TriageNivel[] = [
 	},
 	{
 		id: 5,
-		color: '#1e293b',
-		colorInner: '#0f172a',
+		color: '#00B0F0',
+		colorInner: '#0090C8',
 		colorTexto: '#fff',
 		tiempo: 'Hasta 24 horas',
 		titulo: 'NO URGENTE',
@@ -111,6 +111,10 @@ interface Props {
 	fechaTurno: string;
 	embedded?: boolean;
 	onClose: () => void;
+	/** Aviso al padre cuando se persiste un cambio (triage, etc.). */
+	onChanged?: (patch: { idClasificacionTriage?: number | null }) => void;
+	/** True mientras hay un formulario de control/medicación abierto (para no competir con el footer del wizard). */
+	onEditingChange?: (editing: boolean) => void;
 }
 
 const CONTROL_INICIAL = {
@@ -138,7 +142,15 @@ const MED_INICIAL = {
 	observaciones: '',
 };
 
-export default function RacEnfermeriaModal({ open, slot, fechaTurno, embedded = false, onClose }: Props) {
+export default function RacEnfermeriaModal({
+	open,
+	slot,
+	fechaTurno,
+	embedded = false,
+	onClose,
+	onChanged,
+	onEditingChange,
+}: Props) {
 	const { sectorSeleccionado } = useAppContext();
 	const { success: toastSuccess } = useToast();
 	const user = authService.getCurrentUser() as {
@@ -161,8 +173,12 @@ export default function RacEnfermeriaModal({ open, slot, fechaTurno, embedded = 
 
 	const [showControlForm, setShowControlForm] = useState(false);
 	const [controlForm, setControlForm] = useState(CONTROL_INICIAL);
+	const controlFormRef = useRef<HTMLDivElement | null>(null);
+	const controlFechaRef = useRef<HTMLInputElement | null>(null);
 
 	const [showMedForm, setShowMedForm] = useState(false);
+	const medFormRef = useRef<HTMLDivElement | null>(null);
+	const medSearchRef = useRef<HTMLInputElement | null>(null);
 	const [medTerm, setMedTerm] = useState('');
 	const [vademecum, setVademecum] = useState<
 		{ Valor: number; Nombre: string; Descripcion?: string }[]
@@ -250,6 +266,64 @@ export default function RacEnfermeriaModal({ open, slot, fechaTurno, embedded = 
 		toastSuccess(msg, { duration: 2800 });
 	};
 
+	useEffect(() => {
+		onEditingChange?.(showControlForm || showMedForm);
+		return () => onEditingChange?.(false);
+	}, [showControlForm, showMedForm, onEditingChange]);
+
+	useEffect(() => {
+		if (!showControlForm) return;
+		const node = controlFormRef.current;
+		const t = window.setTimeout(() => {
+			node?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+			controlFechaRef.current?.focus();
+		}, 40);
+		return () => window.clearTimeout(t);
+	}, [showControlForm]);
+
+	useEffect(() => {
+		if (!showMedForm) return;
+		const node = medFormRef.current;
+		const t = window.setTimeout(() => {
+			node?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+			medSearchRef.current?.focus();
+		}, 40);
+		return () => window.clearTimeout(t);
+	}, [showMedForm]);
+
+	const abrirControlForm = () => {
+		setShowControlForm(true);
+		setControlForm({
+			...CONTROL_INICIAL,
+			fechaControl: nowDate(),
+			horaControl: nowTime(),
+		});
+	};
+
+	const cerrarControlForm = () => {
+		setShowControlForm(false);
+		setControlForm(CONTROL_INICIAL);
+	};
+
+	const abrirMedForm = () => {
+		setShowMedForm(true);
+		setMedForm((p) => ({
+			...MED_INICIAL,
+			fechaControl: nowDate(),
+			horaControl: nowTime(),
+			tipoUnidad: p.tipoUnidad || unidades[0]?.Valor || '',
+		}));
+		setMedSel(null);
+		setMedTerm('');
+	};
+
+	const cerrarMedForm = () => {
+		setShowMedForm(false);
+		setMedSel(null);
+		setMedTerm('');
+		setMedForm(MED_INICIAL);
+	};
+
 	const guardarControl = async (e?: React.FormEvent) => {
 		e?.preventDefault();
 		if (!idTurno || saving) return;
@@ -335,13 +409,14 @@ export default function RacEnfermeriaModal({ open, slot, fechaTurno, embedded = 
 				idClasificacionTriage: nivel,
 			});
 			setRac(data);
-			setTriageSel(
+			const next =
 				data.turno.idClasificacionTriage != null &&
-					data.turno.idClasificacionTriage >= 1 &&
-					data.turno.idClasificacionTriage <= 5
+				data.turno.idClasificacionTriage >= 1 &&
+				data.turno.idClasificacionTriage <= 5
 					? data.turno.idClasificacionTriage
-					: null,
-			);
+					: null;
+			setTriageSel(next);
+			onChanged?.({ idClasificacionTriage: next });
 			flash(nivel == null ? 'Triage quitado' : 'Triage guardado');
 		} catch (err: unknown) {
 			const e2 = err as { response?: { data?: { mensaje?: string } }; message?: string };
@@ -462,11 +537,11 @@ export default function RacEnfermeriaModal({ open, slot, fechaTurno, embedded = 
 										<p className={styles.triageHintCompact}>
 											{triageSel
 												? `Nivel ${triageSel} guardado · volvé a hacer clic para quitar`
-												: 'Elegí el nivel de urgencia (5 = menos urgente → 1 = emergencia)'}
+												: 'Elegí el nivel de urgencia'}
 										</p>
 
 										<div
-											className={styles.triageBar}
+											className={styles.triageCards}
 											role='group'
 											aria-label='Nivel de triage'
 										>
@@ -474,23 +549,31 @@ export default function RacEnfermeriaModal({ open, slot, fechaTurno, embedded = 
 												<button
 													key={n.id}
 													type='button'
-													className={`${styles.triageChip} ${triageSel === n.id ? styles.triageChipActive : ''} ${triageSel === n.id ? styles.triageChipSaved : ''}`}
+													className={`${styles.triageCard} ${triageSel === n.id ? styles.triageCardActive : ''}`}
 													style={
 														{
-															'--chip-color': n.color,
+															'--card-color': n.color,
+															'--card-inner': n.colorInner,
+															'--card-text': n.colorTexto,
 														} as React.CSSProperties
 													}
 													onClick={() => elegirTriage(n.id)}
 													disabled={saving}
 													aria-pressed={triageSel === n.id}
-													aria-label={`Nivel ${n.id}: ${n.titulo}`}
+													aria-label={`Nivel ${n.id}: ${n.titulo}. ${n.descripcion}`}
 												>
-													<span
-														className={styles.triageChipDot}
-														aria-hidden
-													/>
-													<span className={styles.triageChipNum}>{n.id}</span>
-													<span className={styles.triageChipLabel}>{n.titulo}</span>
+													<span className={styles.triageCardTop}>
+														<span className={styles.triageCardNum}>{n.id}</span>
+														<span className={styles.triageCardTitle}>
+															{n.titulo}
+														</span>
+													</span>
+													<span className={styles.triageCardDesc}>
+														{n.descripcion}
+													</span>
+													<span className={styles.triageCardTime}>
+														{n.tiempo}
+													</span>
 												</button>
 											))}
 										</div>
@@ -500,41 +583,47 @@ export default function RacEnfermeriaModal({ open, slot, fechaTurno, embedded = 
 								{/* Controles */}
 								<section className={styles.panel}>
 									<header className={styles.panelHeader}>
-										<div>
-											<h3>Controles de enfermería</h3>
-											<span className={styles.badge}>
-												{rac?.controles.length ?? 0}
-											</span>
+										<div className={styles.panelTitleBlock}>
+											<div className={styles.panelTitleRow}>
+												<h3>Controles de enfermería</h3>
+												<span className={styles.badge}>
+													{rac?.controles.length ?? 0}
+												</span>
+											</div>
+											<p className={styles.panelHint}>
+												Registrá signos vitales cuando haga falta. Podés dejarlo vacío.
+											</p>
 										</div>
-										<div className={styles.panelActions}>
-											{!showControlForm ? (
+										{!showControlForm ? (
+											<div className={styles.panelActions}>
 												<button
 													type='button'
-													className={styles.btnPrimary}
+													className={styles.btnAddHeader}
 													disabled={saving}
-													onClick={() => {
-														setShowControlForm(true);
-														setControlForm({
-															...CONTROL_INICIAL,
-															fechaControl: nowDate(),
-															horaControl: nowTime(),
-														});
-													}}
+													onClick={abrirControlForm}
 												>
-													{(rac?.controles.length ?? 0) > 0
-														? '+ Agregar otro'
-														: '+ Agregar'}
+													+ Agregar
 												</button>
-											) : null}
-										</div>
+											</div>
+										) : null}
 									</header>
 
-									{showControlForm && (
-										<div className={styles.form} key='form-control'>
+									{showControlForm ? (
+										<div
+											className={styles.form}
+											key='form-control'
+											ref={controlFormRef}
+										>
+											<p className={styles.formLead}>
+												Completá solo lo que midas. El resto puede quedar vacío.
+											</p>
+
 											<div className={styles.formRow}>
 												<div className={styles.field}>
-													<label>Fecha</label>
+													<label htmlFor='rac-ctrl-fecha'>Fecha</label>
 													<input
+														id='rac-ctrl-fecha'
+														ref={controlFechaRef}
 														type='date'
 														className={styles.input}
 														value={controlForm.fechaControl}
@@ -544,8 +633,9 @@ export default function RacEnfermeriaModal({ open, slot, fechaTurno, embedded = 
 													/>
 												</div>
 												<div className={styles.field}>
-													<label>Hora</label>
+													<label htmlFor='rac-ctrl-hora'>Hora</label>
 													<input
+														id='rac-ctrl-hora'
 														type='time'
 														className={styles.input}
 														value={controlForm.horaControl}
@@ -555,87 +645,93 @@ export default function RacEnfermeriaModal({ open, slot, fechaTurno, embedded = 
 													/>
 												</div>
 												<div className={styles.field}>
-													<label>F.C. (lat/min)</label>
+													<label htmlFor='rac-ctrl-fc'>F.C. (lat/min)</label>
 													<input
+														id='rac-ctrl-fc'
 														type='number'
 														className={styles.input}
 														value={controlForm.pulso}
 														onChange={numChange('pulso')}
 													/>
 												</div>
+												<div className={styles.field}>
+													<label htmlFor='rac-ctrl-fr'>F.R. (rpm)</label>
+													<input
+														id='rac-ctrl-fr'
+														type='number'
+														className={styles.input}
+														value={controlForm.frecuenciaRespiratoria}
+														onChange={numChange('frecuenciaRespiratoria')}
+													/>
+												</div>
+												<div className={styles.field}>
+													<label htmlFor='rac-ctrl-sat'>Sat. O₂ (%)</label>
+													<input
+														id='rac-ctrl-sat'
+														type='number'
+														className={styles.input}
+														value={controlForm.saturacion}
+														onChange={numChange('saturacion')}
+													/>
+												</div>
 											</div>
 
-											<fieldset className={styles.fieldset}>
-												<legend>Presión arterial (mmHg)</legend>
-												<div className={styles.formRow}>
-													<div className={styles.field}>
-														<label>Máximo</label>
-														<input
-															type='number'
-															className={styles.input}
-															value={controlForm.presionMax}
-															onChange={numChange('presionMax')}
-														/>
-													</div>
-													<div className={styles.field}>
-														<label>Mínimo</label>
-														<input
-															type='number'
-															className={styles.input}
-															value={controlForm.presionMin}
-															onChange={numChange('presionMin')}
-														/>
-													</div>
-													<div className={styles.field}>
-														<label>Media</label>
-														<input
-															type='text'
-															className={styles.input}
-															aria-label='Presión media'
-															value={presionMediaComoTexto(controlForm.presionMax, controlForm.presionMin)}
-															readOnly
-															tabIndex={-1}
-															placeholder='Auto'
-															title='Se calcula automáticamente: (Máx + 2 × Mín) / 3'
-														/>
-													</div>
+											<div className={styles.formRow}>
+												<div className={styles.field}>
+													<label>TA máx.</label>
+													<input
+														type='number'
+														className={styles.input}
+														value={controlForm.presionMax}
+														onChange={numChange('presionMax')}
+													/>
 												</div>
-											</fieldset>
-
-											<fieldset className={styles.fieldset}>
-												<legend>Temperatura (°C)</legend>
-												<div className={styles.formRow}>
-													<div className={styles.field}>
-														<label>Axilar</label>
-														<input
-															type='number'
-															step='0.1'
-															className={styles.input}
-															value={controlForm.temperaturaAxilar}
-															onChange={numChange('temperaturaAxilar')}
-														/>
-													</div>
-													<div className={styles.field}>
-														<label>Rectal</label>
-														<input
-															type='number'
-															step='0.1'
-															className={styles.input}
-															value={controlForm.temperaturaRectal}
-															onChange={numChange('temperaturaRectal')}
-														/>
-													</div>
-													<div className={styles.field}>
-														<label>F.R. (rpm)</label>
-														<input
-															type='number'
-															className={styles.input}
-															value={controlForm.frecuenciaRespiratoria}
-															onChange={numChange('frecuenciaRespiratoria')}
-														/>
-													</div>
+												<div className={styles.field}>
+													<label>TA mín.</label>
+													<input
+														type='number'
+														className={styles.input}
+														value={controlForm.presionMin}
+														onChange={numChange('presionMin')}
+													/>
 												</div>
-											</fieldset>
+												<div className={styles.field}>
+													<label>TA media</label>
+													<input
+														type='text'
+														className={styles.input}
+														aria-label='Presión media'
+														value={presionMediaComoTexto(
+															controlForm.presionMax,
+															controlForm.presionMin,
+														)}
+														readOnly
+														tabIndex={-1}
+														placeholder='Auto'
+														title='Se calcula automáticamente: (Máx + 2 × Mín) / 3'
+													/>
+												</div>
+												<div className={styles.field}>
+													<label>Temp. axilar (°C)</label>
+													<input
+														type='number'
+														step='0.1'
+														className={styles.input}
+														value={controlForm.temperaturaAxilar}
+														onChange={numChange('temperaturaAxilar')}
+													/>
+												</div>
+												<div className={styles.field}>
+													<label>Temp. rectal (°C)</label>
+													<input
+														type='number'
+														step='0.1'
+														className={styles.input}
+														value={controlForm.temperaturaRectal}
+														onChange={numChange('temperaturaRectal')}
+													/>
+												</div>
+											</div>
 
 											<div className={styles.formRow}>
 												<div className={styles.field}>
@@ -645,15 +741,6 @@ export default function RacEnfermeriaModal({ open, slot, fechaTurno, embedded = 
 														className={styles.input}
 														value={controlForm.glucemia}
 														onChange={numChange('glucemia')}
-													/>
-												</div>
-												<div className={styles.field}>
-													<label>Sat. Oâ‚‚ (%)</label>
-													<input
-														type='number'
-														className={styles.input}
-														value={controlForm.saturacion}
-														onChange={numChange('saturacion')}
 													/>
 												</div>
 												<div className={styles.field}>
@@ -676,11 +763,14 @@ export default function RacEnfermeriaModal({ open, slot, fechaTurno, embedded = 
 													/>
 												</div>
 												<div className={styles.field}>
-													<label>IMC (kg/m²)</label>
+													<label>IMC</label>
 													<input
 														type='text'
 														className={styles.input}
-														value={formatIMC(controlForm.peso, controlForm.talla)}
+														value={formatIMC(
+															controlForm.peso,
+															controlForm.talla,
+														)}
 														readOnly
 														tabIndex={-1}
 													/>
@@ -702,22 +792,33 @@ export default function RacEnfermeriaModal({ open, slot, fechaTurno, embedded = 
 											<div className={styles.formActions}>
 												<button
 													type='button'
+													className={styles.btnGhost}
+													onClick={cerrarControlForm}
+													disabled={saving}
+												>
+													Descartar
+												</button>
+												<button
+													type='button'
 													className={styles.btnConfirm}
 													disabled={saving}
 													onClick={() => void guardarControl()}
 												>
-													{saving ? 'Guardando…' : 'Confirmar'}
+													{saving ? 'Guardando…' : 'Guardar'}
 												</button>
 											</div>
 										</div>
-									)}
+									) : null}
 
 									<div className={styles.tableScroll}>
-										{(rac?.controles.length ?? 0) === 0 ? (
-											<div className={styles.empty}>
-												Sin controles cargados
+										{(rac?.controles.length ?? 0) === 0 && !showControlForm ? (
+											<div className={styles.emptyBlock}>
+												<p className={styles.emptyTitle}>Sin controles aún</p>
+												<p className={styles.empty}>
+													Tocá <strong>Agregar</strong> para cargar el primero.
+												</p>
 											</div>
-										) : (
+										) : (rac?.controles.length ?? 0) === 0 ? null : (
 											<table className={styles.table}>
 												<thead>
 													<tr>
@@ -784,117 +885,51 @@ export default function RacEnfermeriaModal({ open, slot, fechaTurno, embedded = 
 								{/* Medicación aplicada */}
 								<section className={styles.panel}>
 									<header className={styles.panelHeader}>
-										<div>
-											<h3>Medicamentos aplicados</h3>
-											<span className={styles.badge}>
-												{rac?.medicacion.length ?? 0}
-											</span>
+										<div className={styles.panelTitleBlock}>
+											<div className={styles.panelTitleRow}>
+												<h3>Medicamentos aplicados</h3>
+												<span className={styles.badge}>
+													{rac?.medicacion.length ?? 0}
+												</span>
+											</div>
+											<p className={styles.panelHint}>
+												Solo si aplicaste medicación en este momento.
+											</p>
 										</div>
-										<div className={styles.panelActions}>
-											{!showMedForm ? (
+										{!showMedForm ? (
+											<div className={styles.panelActions}>
 												<button
 													type='button'
-													className={styles.btnPrimary}
+													className={styles.btnAddHeader}
 													disabled={saving}
-													onClick={() => {
-														setShowMedForm(true);
-														if (!medForm.tipoUnidad && unidades[0]) {
-															setMedForm((p) => ({
-																...p,
-																tipoUnidad: unidades[0].Valor,
-															}));
-														}
-													}}
+													onClick={abrirMedForm}
 												>
-													{(rac?.medicacion.length ?? 0) > 0
-														? '+ Agregar otro'
-														: '+ Agregar'}
+													+ Agregar
 												</button>
-											) : null}
-										</div>
+											</div>
+										) : null}
 									</header>
 
-									{showMedForm && (
-										<div className={styles.form} key='form-med'>
+									{showMedForm ? (
+										<div className={styles.form} key='form-med' ref={medFormRef}>
+											<p className={styles.formLead}>
+												Buscá el fármaco y confirmá la dosis.
+											</p>
 
-											<div className={styles.formRow}>
-												<div className={styles.field}>
-													<label>Fecha</label>
-													<input
-														type='date'
-														className={styles.input}
-														value={medForm.fechaControl}
-														onChange={(e) =>
-															setMedForm((p) => ({
-																...p,
-																fechaControl: e.target.value,
-															}))
-														}
-													/>
-												</div>
-												<div className={styles.field}>
-													<label>Hora</label>
-													<input
-														type='time'
-														className={styles.input}
-														value={medForm.horaControl}
-														onChange={(e) =>
-															setMedForm((p) => ({
-																...p,
-																horaControl: e.target.value,
-															}))
-														}
-													/>
-												</div>
-												<div className={styles.field}>
-													<label>Cantidad</label>
-													<input
-														type='number'
-														step='0.01'
-														min={0}
-														className={styles.input}
-														value={medForm.cantidad}
-														onChange={(e) =>
-															setMedForm((p) => ({
-																...p,
-																cantidad: Number(e.target.value),
-															}))
-														}
-													/>
-												</div>
-												<div className={styles.field}>
-													<label>Unidad</label>
-													<select
-														className={styles.select}
-														value={medForm.tipoUnidad}
-														onChange={(e) =>
-															setMedForm((p) => ({
-																...p,
-																tipoUnidad: e.target.value,
-															}))
-														}
-													>
-														<option value=''>—</option>
-														{unidades.map((u) => (
-															<option key={u.Valor} value={u.Valor}>
-																{u.Descripcion || u.Valor}
-															</option>
-														))}
-													</select>
-												</div>
-											</div>
 											<div className={styles.medSearch}>
-												<label>Medicamento</label>
+												<label htmlFor='rac-med-buscar'>Medicamento</label>
 												<input
+													id='rac-med-buscar'
+													ref={medSearchRef}
 													className={styles.input}
-													placeholder='Buscar en vademécum…'
+													placeholder='Escribí al menos 2 letras…'
 													value={medSel ? medSel.nombre : medTerm}
 													onChange={(e) => {
 														setMedSel(null);
 														setMedTerm(e.target.value);
 													}}
 												/>
-												{!medSel && medFiltrados.length > 0 && (
+												{!medSel && medFiltrados.length > 0 ? (
 													<div className={styles.medResults}>
 														{medFiltrados.map((v) => (
 															<button
@@ -916,7 +951,78 @@ export default function RacEnfermeriaModal({ open, slot, fechaTurno, embedded = 
 															</button>
 														))}
 													</div>
-												)}
+												) : null}
+											</div>
+
+											<div className={styles.formRow}>
+												<div className={styles.field}>
+													<label htmlFor='rac-med-fecha'>Fecha</label>
+													<input
+														id='rac-med-fecha'
+														type='date'
+														className={styles.input}
+														value={medForm.fechaControl}
+														onChange={(e) =>
+															setMedForm((p) => ({
+																...p,
+																fechaControl: e.target.value,
+															}))
+														}
+													/>
+												</div>
+												<div className={styles.field}>
+													<label htmlFor='rac-med-hora'>Hora</label>
+													<input
+														id='rac-med-hora'
+														type='time'
+														className={styles.input}
+														value={medForm.horaControl}
+														onChange={(e) =>
+															setMedForm((p) => ({
+																...p,
+																horaControl: e.target.value,
+															}))
+														}
+													/>
+												</div>
+												<div className={styles.field}>
+													<label htmlFor='rac-med-cant'>Cantidad</label>
+													<input
+														id='rac-med-cant'
+														type='number'
+														step='0.01'
+														min={0}
+														className={styles.input}
+														value={medForm.cantidad}
+														onChange={(e) =>
+															setMedForm((p) => ({
+																...p,
+																cantidad: Number(e.target.value),
+															}))
+														}
+													/>
+												</div>
+												<div className={styles.field}>
+													<label htmlFor='rac-med-unidad'>Unidad</label>
+													<select
+														id='rac-med-unidad'
+														className={styles.select}
+														value={medForm.tipoUnidad}
+														onChange={(e) =>
+															setMedForm((p) => ({
+																...p,
+																tipoUnidad: e.target.value,
+															}))
+														}
+													>
+														<option value=''>—</option>
+														{unidades.map((u) => (
+															<option key={u.Valor} value={u.Valor}>
+																{u.Descripcion || u.Valor}
+															</option>
+														))}
+													</select>
+												</div>
 											</div>
 
 											<div className={styles.field}>
@@ -937,22 +1043,33 @@ export default function RacEnfermeriaModal({ open, slot, fechaTurno, embedded = 
 											<div className={styles.formActions}>
 												<button
 													type='button'
+													className={styles.btnGhost}
+													onClick={cerrarMedForm}
+													disabled={saving}
+												>
+													Descartar
+												</button>
+												<button
+													type='button'
 													className={styles.btnConfirm}
 													disabled={saving || !medSel}
 													onClick={() => void guardarMedicacion()}
 												>
-													{saving ? 'Guardando…' : 'Confirmar'}
+													{saving ? 'Guardando…' : 'Guardar'}
 												</button>
 											</div>
 										</div>
-									)}
+									) : null}
 
 									<div className={styles.tableScroll}>
-										{(rac?.medicacion.length ?? 0) === 0 ? (
-											<div className={styles.empty}>
-												Sin medicación aplicada
+										{(rac?.medicacion.length ?? 0) === 0 && !showMedForm ? (
+											<div className={styles.emptyBlock}>
+												<p className={styles.emptyTitle}>Sin medicación aún</p>
+												<p className={styles.empty}>
+													Tocá <strong>Agregar</strong> solo si aplicaste un fármaco.
+												</p>
 											</div>
-										) : (
+										) : (rac?.medicacion.length ?? 0) === 0 ? null : (
 											<table className={styles.table}>
 												<thead>
 													<tr>

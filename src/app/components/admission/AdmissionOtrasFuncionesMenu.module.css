@@ -1,0 +1,65 @@
+.wrap {
+	position: relative;
+	display: inline-flex;
+	flex-shrink: 0;
+}
+
+.trigger {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	border: 1px solid #7dd3fc;
+	background: #f0f9ff;
+	color: #0369a1;
+	border-radius: 6px;
+	padding: 0.3rem 0.7rem;
+	min-height: 26px;
+	font: inherit;
+	font-size: calc(0.8rem + 1px);
+	font-weight: 600;
+	cursor: pointer;
+	white-space: nowrap;
+}
+
+.trigger:hover,
+.triggerOpen {
+	background: #e0f2fe;
+}
+
+.chevron {
+	font-size: 0.65rem;
+	line-height: 1;
+	opacity: 0.85;
+}
+
+.menu {
+	position: fixed;
+	z-index: 1200;
+	min-width: 220px;
+	padding: 4px;
+	border: 1px solid #bae6fd;
+	border-radius: 8px;
+	background: #fff;
+	box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.item {
+	border: none;
+	border-radius: 6px;
+	background: transparent;
+	color: #334155;
+	font: inherit;
+	font-size: 0.8125rem;
+	font-weight: 500;
+	text-align: left;
+	padding: 0.55rem 0.75rem;
+	cursor: pointer;
+}
+
+.item:hover {
+	background: #f0f9ff;
+	color: #0369a1;
+}

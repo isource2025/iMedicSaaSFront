@@ -12,11 +12,28 @@
   gap: 12px;
 }
 
-.pageTitle {
+.pageIntro {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin: 10px 0 0 15px;
+  min-width: 0;
+}
+
+.pageTitleIcon {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #0f172a;
+}
+
+.pageTitle {
+  margin: 0;
   font-size: 28px;
   font-weight: 700;
   color: #0f172a;
+  line-height: 1.15;
 }
 
 .pageSubtitle {
@@ -520,7 +537,10 @@
 }
 
 .resultsTableShell {
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
 }
 
 .resultsTableHead {
@@ -536,6 +556,8 @@
 .resultsTable {
   table-layout: fixed;
   width: 100%;
+  /* Evita que las columnas se aplasten: debajo de esto aparece scroll horizontal */
+  min-width: 1360px;
 }
 
 /* Alto fijo de fila de resultados */
@@ -543,39 +565,54 @@
   padding: 6px 8px;
   vertical-align: middle;
   height: 106px;
+  overflow: hidden;
 }
 
 .resultsTableShell .resultsTable :global(th) {
   padding: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Anchos fijos + % que caben en min-width 1360 sin colisión */
+.colTm {
+  width: 78px;
 }
 
 .colIa {
-  width: 4%;
+  width: 42px;
 }
 
 .colVisita {
-  width: 95px;
-  max-width: 95px;
+  width: 88px;
 }
 
 .colPaciente {
-  width: 18%;
+  width: 15%;
+}
+
+.colLocalidad {
+  width: 9%;
 }
 
 .colCobertura {
-  width: 14%;
+  width: 11%;
 }
 
 .colSector {
-  width: 18%;
+  width: 13%;
 }
 
 .colFechas {
+  width: 11%;
+}
+
+.colDerivado {
   width: 12%;
 }
 
 .colAcciones {
-  width: 24%;
+  width: 18%;
 }
 
 .resultsDimmed {
@@ -687,7 +724,7 @@
   min-width: 110px;
 }
 
-/* Badges debajo de los botones (Modificar | Imágenes) */
+/* Badges debajo de los botones (Modificar | Otras funciones) */
 .rowActions > :last-child {
   flex: 1 1 100%;
 }
@@ -721,7 +758,7 @@
 
 .diagCell {
   display: block;
-  max-width: 280px;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -736,6 +773,7 @@
   align-items: flex-start;
   gap: 2px;
   min-width: 0;
+  max-width: 100%;
   line-height: 1.25;
 }
 
@@ -745,17 +783,26 @@
   flex-wrap: wrap;
   gap: 0 6px;
   min-width: 0;
+  max-width: 100%;
 }
 
 .cellPrimary {
   font-weight: 600;
   color: #0f172a;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .cellSub {
   font-size: 0.75rem;
   color: #64748b;
   font-weight: 500;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .admisionesResult {
@@ -1103,6 +1150,27 @@
   }
 }
 
+/* Notebooks angostas: tabla con scroll; no ocultar columnas */
+@media (max-width: 1280px) {
+  .resultsTable {
+    min-width: 1280px;
+  }
+
+  .resultsTableShell .resultsTable :global(td) {
+    height: auto;
+    min-height: 92px;
+    padding: 5px 6px;
+  }
+
+  .colTm {
+    width: 72px;
+  }
+
+  .colAcciones {
+    width: 17%;
+  }
+}
+
 @media (max-width: 860px) {
   .resultsPanel {
     padding: 8px;
@@ -1117,5 +1185,12 @@
   .admissionCards {
     display: grid;
     gap: 8px;
+  }
+}
+
+/* Pantallas muy anchas: un poco más de aire sin forzar scroll */
+@media (min-width: 1600px) {
+  .resultsTable {
+    min-width: 0;
   }
 }

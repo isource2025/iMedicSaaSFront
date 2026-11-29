@@ -2,7 +2,6 @@ import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 import {
 	CeldaHoras,
 	CeldaPaciente,
-	CeldaRacPills,
 	CeldaSexoNac,
 	CeldaTriage,
 	type FilaTurnoAgenda,
@@ -22,7 +21,6 @@ export function AgendaTurnoTablaHead({ conMenu }: { conMenu?: boolean }) {
 				<th>Sexo / Nac.</th>
 				<th>Sector</th>
 				<th>Observaciones</th>
-				<th>RAC</th>
 				{conMenu ? <th style={{ width: 40 }} aria-label='Acciones' /> : null}
 			</tr>
 		</thead>
@@ -103,17 +101,6 @@ export function AgendaTurnoTablaRow({
 						? row.observaciones.trim()
 						: '—'}
 				</span>
-			</td>
-			<td data-label='RAC'>
-				{conPaciente ? (
-					<CeldaRacPills
-						nivel={row.idClasificacionTriage}
-						controles={row.racControles}
-						medicacion={row.racMedicacion}
-					/>
-				) : (
-					<span className={cellStyles.muted}>—</span>
-				)}
 			</td>
 			{menuCelda != null ? <td data-celda='menu'>{menuCelda}</td> : null}
 		</tr>

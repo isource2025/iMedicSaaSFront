@@ -4,10 +4,17 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Sparkles } from 'lucide-react';
 import styles from './NuevaEpicrisisModal.module.css';
-import { NuevaEpicrisisPayload } from '../../../types/epicrisis';
+import { EpicrisisIaDraft, NuevaEpicrisisPayload } from '../../../types/epicrisis';
 import { useAppContext } from '@/app/contexts/AppContext';
-import { epicrisisService } from '../../../services/epicrisisService';
 import { authService } from '../../../services/authService';
+import { useToast } from '@/app/components/UI/ToastProvider';
+import {
+	consumirEpicrisisIa,
+	descartarEpicrisisIa,
+	iniciarEpicrisisIa,
+	useRegistrarModalEpicrisisIa,
+	useTrabajoEpicrisisIa,
+} from './epicrisisIaStore';
 import { agendaService, type DiagnosticoCie10 } from '@/app/services/agendaService';
 import type { EpicrisisRow } from './EpicrisisTable';
 
@@ -18,6 +25,8 @@ interface Props {
 	onClose: () => void;
 	onSave: (data: NuevaEpicrisisPayload) => Promise<unknown> | unknown;
 	defaultIdVisita: number | null;
+	/** Se muestra en el aviso flotante mientras la IA genera en segundo plano. */
+	pacienteNombre?: string;
 	documentoPaciente?: string;
 	/** Sector de la cama/paciente (no se muestra; se guarda oculto) */
 	bedSector?: string;
@@ -53,6 +62,7 @@ export default function NuevaEpicrisisModal({
 	onClose,
 	onSave,
 	defaultIdVisita,
+	pacienteNombre,
 	documentoPaciente,
 	bedSector,
 	idEpicrisis = null,
@@ -84,7 +94,6 @@ export default function NuevaEpicrisisModal({
 	const [form, setForm] = useState<NuevaEpicrisisPayload>(initial);
 	const [loading, setLoading] = useState(false);
 	const [saving, setSaving] = useState(false);
-	const [generating, setGenerating] = useState(false);
 	const [iaNotice, setIaNotice] = useState<string | null>(null);
 	const [generadoConIA, setGeneradoConIA] = useState(false);
 	const [showDisclaimerConfirm, setShowDisclaimerConfirm] = useState(false);
@@ -183,45 +192,71 @@ export default function NuevaEpicrisisModal({
 		setForm((prev) => ({ ...prev, Diagnostico: '', DiagnosticoText: '' }));
 	};
 
+	const toast = useToast();
+	const visitaIa = esEdicion ? null : defaultIdVisita;
+	const trabajoIa = useTrabajoEpicrisisIa(visitaIa);
+	useRegistrarModalEpicrisisIa(visitaIa);
+	const [iniciandoIa, setIniciandoIa] = useState(false);
+	const generating = iniciandoIa || trabajoIa?.estado === 'procesando';
+
 	const handleGenerarIA = async () => {
 		if (!defaultIdVisita) {
 			alert('No hay número de visita');
 			return;
 		}
-		setGenerating(true);
+		setIniciandoIa(true);
 		setIaNotice(null);
 		try {
-			const draft = await epicrisisService.generarConIA(defaultIdVisita);
-			const conIA = draft.fuente === 'openai' || draft.generadoConIA === true;
-			setGeneradoConIA(conIA);
-			const codigo = String(draft.diagnostico || '').trim().slice(0, 8);
-			const desc = String(draft.diagnosticoText || '').trim();
-			setForm((prev) => ({
-				...prev,
-				Epicrisis: draft.epicrisis || prev.Epicrisis,
-				Diagnostico: codigo || prev.Diagnostico,
-				DiagnosticoText: desc || prev.DiagnosticoText,
-				GeneradoConIA: conIA,
-				IdSector: sectorEfectivo || prev.IdSector,
-				NumeroDocumento: documentoEfectivo || prev.NumeroDocumento,
-			}));
-			if (codigo) {
-				setDiagSel({ codigo, descripcion: desc || codigo, valor: 0 });
-				setDiagTerm(codigo);
-				setDiagResults([]);
-			}
-			setIaNotice(
-				draft.aviso ||
-					(conIA
-						? 'Borrador generado con IA — revise y edite antes de guardar.'
-						: 'Borrador plantilla generado — revise antes de guardar.'),
+			await iniciarEpicrisisIa({ idVisita: defaultIdVisita, paciente: pacienteNombre });
+			toast.info(
+				'Ahora podés cerrar esta ventana mientras se genera la epicrisis, te avisamos cuando esté lista.',
+				{ title: 'Epicrisis IA en segundo plano', duration: 7000 },
 			);
 		} catch (err) {
 			alert(err instanceof Error ? err.message : 'No se pudo generar con IA');
 		} finally {
-			setGenerating(false);
+			setIniciandoIa(false);
 		}
 	};
+
+	const aplicarDraft = (draft: EpicrisisIaDraft) => {
+		const conIA = draft.fuente === 'openai' || draft.generadoConIA === true;
+		setGeneradoConIA(conIA);
+		const codigo = String(draft.diagnostico || '').trim().slice(0, 8);
+		const desc = String(draft.diagnosticoText || '').trim();
+		setForm((prev) => ({
+			...prev,
+			Epicrisis: draft.epicrisis || prev.Epicrisis,
+			Diagnostico: codigo || prev.Diagnostico,
+			DiagnosticoText: desc || prev.DiagnosticoText,
+			GeneradoConIA: conIA,
+			IdSector: sectorEfectivo || prev.IdSector,
+			NumeroDocumento: documentoEfectivo || prev.NumeroDocumento,
+		}));
+		if (codigo) {
+			setDiagSel({ codigo, descripcion: desc || codigo, valor: 0 });
+			setDiagTerm(codigo);
+			setDiagResults([]);
+		}
+		setIaNotice(
+			draft.aviso ||
+				(conIA
+					? 'Borrador generado con IA — revise y edite antes de guardar.'
+					: 'Borrador plantilla generado — revise antes de guardar.'),
+		);
+	};
+
+	useEffect(() => {
+		if (!visitaIa || !trabajoIa) return;
+		if (trabajoIa.estado === 'listo') {
+			const draft = consumirEpicrisisIa(visitaIa);
+			if (draft) aplicarDraft(draft);
+		} else if (trabajoIa.estado === 'error') {
+			setIaNotice(`No se pudo generar con IA: ${trabajoIa.error || 'error desconocido'}`);
+			descartarEpicrisisIa(visitaIa);
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [visitaIa, trabajoIa?.estado]);
 
 	const performSave = async () => {
 		setSaving(true);
@@ -404,10 +439,24 @@ export default function NuevaEpicrisisModal({
 									) : (
 										<Sparkles size={14} strokeWidth={2} />
 									)}
-									{generating ? 'Generando…' : 'IA'}
+									{generating
+										? `Generando… ${Math.round(trabajoIa?.progreso ?? 0)}%`
+										: 'IA'}
 								</button>
 							)}
 						</div>
+						{generating && (
+							<div className={styles.iaProgreso} role="status" aria-live="polite">
+								<div className={styles.iaProgresoBarra}>
+									<span style={{ width: `${Math.max(2, trabajoIa?.progreso ?? 0)}%` }} />
+								</div>
+								<p className={styles.iaProgresoTexto}>
+									{trabajoIa?.etapa || 'Iniciando'}
+									{trabajoIa?.detalle ? ` · ${trabajoIa.detalle}` : ''}. Ahora podés cerrar
+									esta ventana mientras se genera la epicrisis, te avisamos cuando esté lista.
+								</p>
+							</div>
+						)}
 						<div className={styles.charCount}>
 							{(form.Epicrisis || '').length} / 8000 caracteres
 						</div>

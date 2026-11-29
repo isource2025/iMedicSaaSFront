@@ -20,7 +20,6 @@ import AgendaEmptyState from '@/app/components/Agenda/AgendaEmptyState';
 import AgendaResumenPanel from '@/app/components/Agenda/AgendaResumenPanel';
 import AgendaOtrasFunciones from '@/app/components/Agenda/AgendaOtrasFunciones';
 import AgendaPacienteBusqueda from '@/app/components/Agenda/AgendaPacienteBusqueda';
-import RacEnfermeriaModal from '@/app/components/Agenda/RacEnfermeriaModal';
 import AtencionTurnoModal from '@/app/components/Agenda/AtencionTurnoModal';
 import DetalleTurnoModal from '@/app/components/Agenda/DetalleTurnoModal';
 import ConfirmDialog from '@/app/components/Agenda/ConfirmDialog';
@@ -339,7 +338,6 @@ function AgendaPageContent() {
 	} | null>(null);
 	const [modalSlot, setModalSlot] = useState<AgendaSlot | null>(null);
 	const [modalModo, setModalModo] = useState<ModalAsignarModo>('asignar');
-	const [racSlot, setRacSlot] = useState<AgendaSlot | null>(null);
 	const [cerrarSlot, setCerrarSlot] = useState<AgendaSlot | null>(null);
 	const [cerrarModoEdicion, setCerrarModoEdicion] = useState(false);
 	const [detalleTurnoId, setDetalleTurnoId] = useState<number | null>(null);
@@ -680,11 +678,6 @@ function AgendaPageContent() {
 		);
 	}, []);
 
-	const cerrarRacModal = useCallback(() => {
-		setRacSlot(null);
-		refrescarAgenda();
-	}, [refrescarAgenda]);
-
 	const handleAccionSlot = async (action: SlotMenuAction, slot: AgendaSlot) => {
 		setSlotMenu(null);
 		if (fechaPasada && action !== 'ver-detalle' && action !== 'exportar-ticket') {
@@ -694,7 +687,9 @@ function AgendaPageContent() {
 			return;
 		}
 		if (action === 'rac-enfermeria') {
-			setRacSlot(slot);
+			// Mismo modal que ingreso a consultorio / atender (wizard completo, paso RAC).
+			setCerrarModoEdicion(false);
+			setCerrarSlot(slot);
 			return;
 		}
 		if (action === 'asignar' || action === 'sobreturno') {
@@ -1604,13 +1599,6 @@ function AgendaPageContent() {
 				}}
 			/>
 
-			<RacEnfermeriaModal
-				open={!!racSlot}
-				slot={racSlot}
-				fechaTurno={fechaIso}
-				onClose={cerrarRacModal}
-			/>
-
 			<AtencionTurnoModal
 				open={!!cerrarSlot && !!matriculaMedicoActiva}
 				matricula={matriculaMedicoActiva || 0}
@@ -1639,11 +1627,15 @@ function AgendaPageContent() {
 				onClose={() => {
 					setCerrarSlot(null);
 					setCerrarModoEdicion(false);
+					refrescarAgenda();
 				}}
 				onCerrado={() => {
 					setCerrarSlot(null);
 					setCerrarModoEdicion(false);
 					refrescarAgenda();
+				}}
+				onRacChanged={(patch) => {
+					if (cerrarSlot?.idTurno) patchSlot(cerrarSlot.idTurno, patch);
 				}}
 				modoEdicion={cerrarModoEdicion}
 			/>

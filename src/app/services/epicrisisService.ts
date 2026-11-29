@@ -4,6 +4,7 @@ import {
 	Epicrisis,
 	EpicrisisIaDraft,
 	EpicrisisIaResponse,
+	EpicrisisIaTrabajo,
 	EpicrisisListResponse,
 	EpicrisisResponse,
 	NuevaEpicrisisPayload,
@@ -112,5 +113,30 @@ export const epicrisisService = {
 		const json: EpicrisisIaResponse = await res.json();
 		if (!json.success) throw new Error(json.mensaje || 'Error al generar con IA');
 		return json.data;
+	},
+
+	iniciarGeneracionIA: async (idVisita: number): Promise<EpicrisisIaTrabajo> => {
+		const res = await apiFetch(`/epicrisis/${idVisita}/generar-ia/segundo-plano`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ IdVisita: idVisita }),
+		});
+		if (!res.ok) throw new Error(await motivoDeRespuesta(res));
+		const json = await res.json();
+		if (!json.success) throw new Error(json.mensaje || 'No se pudo iniciar la generación con IA');
+		return json.data as EpicrisisIaTrabajo;
+	},
+
+	/** null si el trabajo ya no existe en el servidor (venció o se reinició). */
+	estadoGeneracionIA: async (idTrabajo: string): Promise<EpicrisisIaTrabajo | null> => {
+		const res = await apiFetch(`/epicrisis/ia-trabajos/${encodeURIComponent(idTrabajo)}`, {
+			method: 'GET',
+			headers: { 'Content-Type': 'application/json' },
+			cache: 'no-store',
+		});
+		if (res.status === 404) return null;
+		if (!res.ok) throw new Error(await motivoDeRespuesta(res));
+		const json = await res.json();
+		return (json.data as EpicrisisIaTrabajo) ?? null;
 	},
 };

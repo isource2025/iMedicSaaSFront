@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { searchPatients } from '@/app/services/patientService';
 import AgregarPacienteEnAgenda from '@/app/components/Agenda/AgregarPacienteEnAgenda';
 import { agendaService, type TurnoAsignado } from '@/app/services/agendaService';
@@ -40,10 +40,18 @@ export default function AgendaPacienteBusqueda() {
 	const [results, setResults] = useState<PacienteRow[]>([]);
 	const [loadingSearch, setLoadingSearch] = useState(false);
 	const [paciente, setPaciente] = useState<PacienteRow | null>(null);
+	const inputRef = useRef<HTMLInputElement>(null);
 
 	const [turnos, setTurnos] = useState<TurnoAsignado[]>([]);
 	const [loadingTurnos, setLoadingTurnos] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+
+	useEffect(() => {
+		const t = window.setTimeout(() => {
+			inputRef.current?.focus({ preventScroll: true });
+		}, 50);
+		return () => window.clearTimeout(t);
+	}, []);
 
 	useEffect(() => {
 		const t = term.trim();
@@ -103,6 +111,7 @@ export default function AgendaPacienteBusqueda() {
 		setPaciente(null);
 		setTerm('');
 		setResults([]);
+		requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
 	};
 
 	return (
@@ -119,6 +128,7 @@ export default function AgendaPacienteBusqueda() {
 				/>
 			</div>
 			<input
+				ref={inputRef}
 				id='buscar-paciente-agenda'
 				type='text'
 				className={styles.input}
@@ -126,6 +136,7 @@ export default function AgendaPacienteBusqueda() {
 				value={term}
 				onChange={(e) => setTerm(e.target.value)}
 				disabled={Boolean(paciente)}
+				autoFocus
 			/>
 
 			{paciente ? (

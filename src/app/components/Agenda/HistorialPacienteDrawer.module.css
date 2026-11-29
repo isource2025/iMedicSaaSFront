@@ -57,6 +57,13 @@
 	flex-shrink: 0;
 }
 
+/* Solo ampliar / cerrar (y volver en mobile), alineados a la derecha */
+.panelHeaderActionsOnly {
+	justify-content: flex-end;
+	padding: 0.35rem 0.65rem;
+	min-height: 40px;
+}
+
 .panelTitleWrap {
 	flex: 1;
 	min-width: 0;
@@ -157,6 +164,11 @@
 	padding-bottom: calc(0.85rem + env(safe-area-inset-bottom, 0px));
 }
 
+/* Sin franja blanca: el header del paciente pega al tope del panel. */
+.panelBodyFlush {
+	padding-top: 0;
+}
+
 .state {
 	display: flex;
 	flex-direction: column;
@@ -200,13 +212,13 @@
 	}
 }
 
-/* Pestaña con flecha pegada al borde derecho */
+/* Lengueta anclada al borde derecho */
 .tab {
 	position: absolute;
 	top: 45%;
 	right: 0;
-	width: 30px;
-	height: 76px;
+	width: 36px;
+	height: 72px;
 	display: flex;
 	flex-direction: column;
 	align-items: center;
@@ -214,19 +226,29 @@
 	gap: 6px;
 	padding: 0;
 	border: none;
-	border-radius: 12px 0 0 12px;
-	background: #0083a9;
+	border-radius: 10px 0 0 10px;
+	background-color: #0083a9;
 	color: #fff;
 	cursor: pointer;
-	box-shadow: -3px 3px 12px rgba(15, 23, 42, 0.25);
+	box-shadow: -2px 2px 10px rgba(15, 23, 42, 0.22);
 	pointer-events: auto;
+	appearance: none;
+	-webkit-appearance: none;
 	transition:
 		right 0.26s ease,
-		background 0.15s ease;
+		width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+		background-color 0.15s ease,
+		box-shadow 0.28s ease;
 }
 
-.tab:hover {
-	background: #006f90;
+/* Cinta: crece a la izquierda, mantiene color sólido */
+.tab:hover,
+.tab:focus,
+.tab:not(.tabOpen):hover {
+	width: 48px;
+	background-color: #006f90;
+	color: #fff;
+	box-shadow: -4px 2px 12px rgba(15, 23, 42, 0.24);
 }
 
 .tab:focus-visible {
@@ -234,12 +256,22 @@
 	outline-offset: 2px;
 }
 
-.tabOpen {
+.tabOpen,
+.tabOpen:hover,
+.tabOpen:focus {
 	right: var(--hw);
+	width: 36px;
+	background-color: #0083a9;
+	color: #fff;
 }
 
 .tabArrow {
 	transition: transform 0.26s ease;
+	flex-shrink: 0;
+	width: 18px;
+	height: 18px;
+	color: #fff;
+	stroke: #fff;
 }
 
 .tabOpen .tabArrow {
@@ -247,16 +279,17 @@
 }
 
 .tabBadge {
-	min-width: 20px;
-	height: 20px;
+	min-width: 22px;
+	height: 22px;
 	padding: 0 5px;
 	border-radius: 999px;
 	background: #fff;
 	color: #0083a9;
-	font-size: 0.7rem;
+	font-size: 0.78rem;
 	font-weight: 800;
-	line-height: 20px;
+	line-height: 22px;
 	text-align: center;
+	flex-shrink: 0;
 }
 
 /* Mobile: hoja a todo el ancho con fondo; el cierre vive en la cabecera del panel */
@@ -292,8 +325,8 @@
 		order: 2;
 	}
 
-	.expandBtn,
-	.closeBtn {
+	.panelHeaderActionsOnly .expandBtn,
+	.panelHeaderActionsOnly .closeBtn {
 		display: none;
 	}
 
@@ -306,11 +339,22 @@
 		padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
 	}
 
+	.panelBodyFlush {
+		padding-top: 0;
+	}
+
 	.tab {
 		top: 40%;
 		width: 36px;
-		height: 84px;
+		height: 68px;
 		right: env(safe-area-inset-right, 0px);
+	}
+
+	.tab:hover,
+	.tab:not(.tabOpen):hover {
+		width: 46px;
+		background-color: #006f90;
+		color: #fff;
 	}
 
 	.tabOpen {
@@ -330,5 +374,10 @@
 	.tab,
 	.tabArrow {
 		transition: none;
+	}
+
+	.tab:hover,
+	.tab:not(.tabOpen):hover {
+		width: 36px;
 	}
 }

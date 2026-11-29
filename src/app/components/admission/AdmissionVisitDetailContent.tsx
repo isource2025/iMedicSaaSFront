@@ -50,6 +50,8 @@ export interface AdmissionVisitDetailContentProps {
   singleSectionOnly?: VisitSectionId;
   hideToolbar?: boolean;
   hideResumen?: boolean;
+  /** Oculta el bloque filiatorio duplicado (p. ej. historial ya muestra al paciente). */
+  hidePatientSnapshot?: boolean;
   /** Permite subir adjuntos aunque la visita esté cerrada / histórica. */
   allowAdjuntosUpload?: boolean;
   onReloadData?: () => void;
@@ -281,6 +283,7 @@ export default function AdmissionVisitDetailContent({
   singleSectionOnly,
   hideToolbar = false,
   hideResumen = false,
+  hidePatientSnapshot = false,
   allowAdjuntosUpload = true,
   onReloadData,
 }: AdmissionVisitDetailContentProps) {
@@ -315,6 +318,7 @@ export default function AdmissionVisitDetailContent({
       filtered={filteredOut}
       numeroVisita={numeroVisita}
       allowAdjuntosUpload={allowAdjuntosUpload}
+      hidePatientSnapshot={hidePatientSnapshot}
       onReloadData={onReloadData}
     />
   ) : null;
@@ -334,12 +338,14 @@ export default function AdmissionVisitDetailContent({
 
   if (singleSectionOnly) {
     return (
-      <div className={s.inlinePanel}>
-        <div className={s.inlineHead}>
-          <h4>{SECTION_BY_ID[singleSectionOnly].label}</h4>
-          <span className={s.countPill}>{ctl.all.length}</span>
-        </div>
-        <SectionToolbar ctl={ctl} />
+      <div className={hideToolbar ? s.inlinePanelBare : s.inlinePanel}>
+        {hideToolbar ? null : (
+          <div className={s.inlineHead}>
+            <h4>{SECTION_BY_ID[singleSectionOnly].label}</h4>
+            <span className={s.countPill}>{ctl.all.length}</span>
+          </div>
+        )}
+        {hideToolbar ? null : <SectionToolbar ctl={ctl} />}
         {sectionBody}
       </div>
     );

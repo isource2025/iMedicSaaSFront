@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Search, UserPlus, X } from 'lucide-react';
+import { Search, UserPlus, UserRoundPen, X } from 'lucide-react';
 import ModalAddPatient from '@/app/components/modals/ModalAddPatient';
 import { createPatient, searchPatients } from '@/app/services/patientService';
 import type { Patient, PatientFormData } from '@/app/types/PatientInterface';
@@ -25,6 +25,8 @@ interface Props {
   onSeleccionar: (p: PacienteElegido) => void;
   onLimpiar: () => void;
   disabled?: boolean;
+  /** Edición de internación con permiso: muestra acción explícita “Cambiar paciente”. */
+  permitirCambioInternacion?: boolean;
 }
 
 function aPacienteElegido(p: Patient): PacienteElegido {
@@ -44,6 +46,7 @@ export default function PacienteSelector({
   onSeleccionar,
   onLimpiar,
   disabled,
+  permitirCambioInternacion,
 }: Props) {
   const [query, setQuery] = useState('');
   const [resultados, setResultados] = useState<Patient[]>([]);
@@ -125,7 +128,18 @@ export default function PacienteSelector({
             {paciente.nAfiliado ? ` · Afiliado ${paciente.nAfiliado}` : ''}
           </span>
         </div>
-        {!disabled && (
+        {!disabled && permitirCambioInternacion && (
+          <button
+            type="button"
+            className={styles.botonCambiarPaciente}
+            onClick={onLimpiar}
+            title="Cambiar paciente de esta internación"
+          >
+            <UserRoundPen size={15} />
+            Cambiar paciente
+          </button>
+        )}
+        {!disabled && !permitirCambioInternacion && (
           <button type="button" className={styles.botonIcono} onClick={onLimpiar} title="Cambiar paciente">
             <X size={16} />
           </button>

@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import Sidebar from '../Sidebar/Sidebar';
 import LayoutFloatingStack from './LayoutFloatingStack';
 import AsistenteFab from '../Asistente/AsistenteFab';
+import EpicrisisIaFlotante from '../beds/epicrisis/EpicrisisIaFlotante';
 import { useHayRailLocal } from './railLocalStore';
 import styles from './LayoutShell.module.css';
 
@@ -81,6 +82,7 @@ export default function LayoutShell({ children }: { children: React.ReactNode })
       </main>
 
       {hayRailLocal ? null : hideGlobalNotificationsFab ? <AsistenteFab /> : <LayoutFloatingStack />}
+      <EpicrisisIaFlotante />
     </div>
   );
 }

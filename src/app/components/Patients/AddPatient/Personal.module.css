@@ -563,6 +563,18 @@
     scroll-margin: 4px;
 }
 
+.dropdownItem:focus,
+.dropdownItem:focus-visible {
+    outline: none;
+    background: var(--primary-50, #e0f2fe);
+    box-shadow: inset 3px 0 0 #0083a9;
+}
+
+.dropdownItem.active:focus,
+.dropdownItem.active:focus-visible {
+    background: color-mix(in srgb, var(--pantone-311c, #00a3bd) 18%, #fff);
+}
+
 .dropdownItem.selected {
     font-weight: bold;
 }

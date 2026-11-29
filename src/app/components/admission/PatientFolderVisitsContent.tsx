@@ -181,22 +181,111 @@ export default function PatientFolderVisitsContent({
 
 	const activeTab: MainTab = hideTurnosTab ? 'visitas' : mainTab;
 
+	const pickPersonal = (key: keyof AdmissionSearchRow) => {
+		const rows = [patient, ...visits];
+		for (const r of rows) {
+			const v = String(r[key] ?? '').trim();
+			if (v) return v;
+		}
+		return '';
+	};
+	const cobertura = pickPersonal('CoberturaOS');
+	const localidad = pickPersonal('Localidad');
+	const ssn = pickPersonal('NumeroSSN');
+	const hc = pickPersonal('NumeroHC');
+	const dni = pickPersonal('NumeroDocumento');
+	const centro = pickPersonal('CentroSalud');
+	const sexo = pickPersonal('SexoDescripcion');
+	const nacimiento = pickPersonal('FechaNacimiento');
+	const edad = (() => {
+		if (!nacimiento) return '';
+		const d = new Date(`${nacimiento}T00:00:00`);
+		if (Number.isNaN(d.getTime())) return '';
+		const now = new Date();
+		let years = now.getFullYear() - d.getFullYear();
+		const m = now.getMonth() - d.getMonth();
+		if (m < 0 || (m === 0 && now.getDate() < d.getDate())) years -= 1;
+		return years >= 0 && years < 130 ? String(years) : '';
+	})();
+
+	const nacLabel = (() => {
+		if (!nacimiento) return '';
+		const m = nacimiento.match(/^(\d{4})-(\d{2})-(\d{2})/);
+		if (!m) return nacimiento;
+		return `${m[3]}/${m[2]}/${m[1]}`;
+	})();
+
 	return (
 		<>
-			<div className={styles.meta}>
-				<span>
-					DNI {patient.NumeroDocumento || '—'} · HC {patient.NumeroHC || '—'}
-				</span>
-				{activeTab === 'visitas' && visits.length > 0 ? (
-					<button
-						type="button"
-						className={styles.exportGeneralBtn}
-						onClick={() => setExportGeneral(true)}
-					>
-						Exportar carpeta…
-					</button>
-				) : null}
-			</div>
+			<article
+				className={`${styles.patientCard}${fillHeight ? ` ${styles.patientCardBleed}` : ''}`}
+				aria-label="Datos del paciente"
+			>
+				<div className={styles.patientCardTop}>
+					<div className={styles.patientCardIdentity}>
+						<p className={styles.patientCardEyebrow}>
+							Historial del paciente
+							{visits.length ? ` · ${visits.length} ${visits.length === 1 ? 'visita' : 'visitas'}` : ''}
+						</p>
+						{dni ? <p className={styles.patientCardDoc}>DNI {dni}</p> : null}
+						<h3 className={styles.patientCardName}>
+							{patient.ApellidoYNombre || 'Paciente'}
+						</h3>
+					</div>
+					{activeTab === 'visitas' && visits.length > 0 ? (
+						<button
+							type="button"
+							className={styles.exportGeneralBtn}
+							onClick={() => setExportGeneral(true)}
+						>
+							Exportar carpeta…
+						</button>
+					) : null}
+				</div>
+				<div className={styles.patientCardGrid}>
+					<div className={styles.patientCardFact}>
+						<span className={styles.patientCardLbl}>HC</span>
+						<span className={styles.patientCardVal}>{hc || '—'}</span>
+					</div>
+					{ssn ? (
+						<div className={styles.patientCardFact}>
+							<span className={styles.patientCardLbl}>SSN / Afiliado</span>
+							<span className={styles.patientCardVal}>{ssn}</span>
+						</div>
+					) : null}
+					{sexo ? (
+						<div className={styles.patientCardFact}>
+							<span className={styles.patientCardLbl}>Sexo</span>
+							<span className={styles.patientCardVal}>{sexo}</span>
+						</div>
+					) : null}
+					{nacLabel ? (
+						<div className={styles.patientCardFact}>
+							<span className={styles.patientCardLbl}>Nacimiento</span>
+							<span className={styles.patientCardVal}>
+								{nacLabel}
+								{edad ? ` (${edad} años)` : ''}
+							</span>
+						</div>
+					) : null}
+					<div className={styles.patientCardFact}>
+						<span className={styles.patientCardLbl}>Cobertura</span>
+						<span className={styles.patientCardVal}>{cobertura || '—'}</span>
+					</div>
+					{localidad ? (
+						<div className={styles.patientCardFact}>
+							<span className={styles.patientCardLbl}>Localidad</span>
+							<span className={styles.patientCardVal}>{localidad}</span>
+						</div>
+					) : null}
+					{centro ? (
+						<div className={styles.patientCardFact}>
+							<span className={styles.patientCardLbl}>Centro</span>
+							<span className={styles.patientCardVal}>{centro}</span>
+						</div>
+					) : null}
+				</div>
+			</article>
 
 			{hideTurnosTab ? null : (
 				<div className={styles.mainTabs} role="tablist" aria-label="Secciones de carpeta">
@@ -304,34 +393,39 @@ export default function PatientFolderVisitsContent({
 											) : null}
 										</div>
 									)}
-									<VisitClinicalBadges
-										row={visit}
-										activeKind={isExpandedHere ? expandedBadge?.kind : undefined}
-										onBadgeClick={handleBadgeClick}
-									/>
-									{isExpandedHere && expandedSection && expandedSection !== 'resumen' ? (
-										<div className={styles.inlinePanel}>
-											{detailError && !loadingHere ? (
-												<p className={styles.detailError}>{detailError}</p>
-											) : null}
-											<AdmissionVisitDetailContent
-												numeroVisita={nv}
-												loading={loadingHere}
-												data={cached ?? null}
-												singleSectionOnly={expandedSection}
-												hideToolbar
-												hideResumen
-												onReloadData={() => {
-													setDetailCache((prev) => {
-														const next = { ...prev };
-														delete next[nv];
-														return next;
-													});
-													void ensureDetail(nv);
-												}}
-											/>
-										</div>
-									) : null}
+									<div className={styles.badgeReveal}>
+										<VisitClinicalBadges
+											row={visit}
+											activeKind={isExpandedHere ? expandedBadge?.kind : undefined}
+											onBadgeClick={handleBadgeClick}
+											asTabs
+											attached={isExpandedHere}
+										/>
+										{isExpandedHere && expandedSection && expandedSection !== 'resumen' ? (
+											<div className={styles.inlinePanel}>
+												{detailError && !loadingHere ? (
+													<p className={styles.detailError}>{detailError}</p>
+												) : null}
+												<AdmissionVisitDetailContent
+													numeroVisita={nv}
+													loading={loadingHere}
+													data={cached ?? null}
+													singleSectionOnly={expandedSection}
+													hideToolbar
+													hideResumen
+													hidePatientSnapshot
+													onReloadData={() => {
+														setDetailCache((prev) => {
+															const next = { ...prev };
+															delete next[nv];
+															return next;
+														});
+														void ensureDetail(nv);
+													}}
+												/>
+											</div>
+										) : null}
+									</div>
 								</article>
 							);
 						})

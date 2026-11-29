@@ -1,6 +1,7 @@
 'use client';
 import React, { createContext, useCallback, useContext, useState, useEffect, ReactNode } from 'react';
 import type { Bed } from '../../../types/beds';
+import { useSolicitudAbrirEpicrisisIa } from '../epicrisis/epicrisisIaStore';
 
 export type SidebarSection =
 	| 'hcIngreso'
@@ -81,6 +82,13 @@ export function BedDetailProvider({
 	useEffect(() => {
 		if (initialBed) setBed(initialBed);
 	}, [initialBed]);
+
+	const solicitudEpicrisisIa = useSolicitudAbrirEpicrisisIa();
+	useEffect(() => {
+		if (solicitudEpicrisisIa != null && solicitudEpicrisisIa === bed?.numeroVisita) {
+			setActiveSection('epicrisis');
+		}
+	}, [solicitudEpicrisisIa, bed?.numeroVisita]);
 
 	const setAdjuntosSidebarInfo = (total: number, recientes: number) => {
 		setAdjuntosTotalCount(total);
