@@ -23,6 +23,7 @@ import { libroDeRendicion } from './exportarRendiciones';
 import { ESTADO_LABEL } from './rendicionesFormato';
 import s from '@/app/components/admission/visitDetail/VisitDetail.module.css';
 import c from '@/app/components/Facturacion/Facturacion.module.css';
+import a from './RendicionAgregar.module.css';
 
 type SeccionId = 'agregar' | 'pacientes' | 'prestaciones' | 'datos' | 'facturas';
 type ReporteId =
@@ -34,7 +35,6 @@ type ReporteId =
 	| 'practicaResumen';
 
 const GRUPOS: { id: string; label: string; icono: LucideIcon; secciones: SeccionId[] }[] = [
-	{ id: 'agregar', label: 'Agregar', icono: UserPlus, secciones: ['agregar'] },
 	{ id: 'pacientes', label: 'Gestionar pacientes', icono: Users, secciones: ['pacientes', 'prestaciones'] },
 	{ id: 'rendicion', label: 'Rendición', icono: FileText, secciones: ['datos'] },
 	{ id: 'facturas', label: 'Facturas', icono: Receipt, secciones: ['facturas'] },
@@ -315,7 +315,18 @@ export default function RendicionDetalleModal({ id, catalogos, permisos, onClose
 											<dd className={c.navResumenTotal}>{fmtMoneda(detalle.importes.total)}</dd>
 										</dl>
 									</div>
-									{GRUPOS.filter((g) => g.id !== 'agregar' || puedeAgregar).map((g) => {
+									{puedeAgregar ? (
+										<button
+											type='button'
+											className={a.btnAgregar}
+											onClick={() => navegar('agregar')}
+											aria-current={seccion === 'agregar' ? 'page' : undefined}
+										>
+											<UserPlus size={16} aria-hidden />
+											{ETIQUETAS.agregar}
+										</button>
+									) : null}
+									{GRUPOS.map((g) => {
 										const Icono = g.icono;
 										return (
 											<div key={g.id} className={s.navGroup}>
@@ -377,7 +388,7 @@ export default function RendicionDetalleModal({ id, catalogos, permisos, onClose
 									<section aria-labelledby='rend-seccion'>
 										<div className={s.sectionHead}>
 											<div>
-												<span className={s.sectionGroup}>{GRUPOS.find((g) => g.secciones.includes(seccion))?.label}</span>
+												<span className={s.sectionGroup}>{GRUPOS.find((g) => g.secciones.includes(seccion))?.label ?? 'Agregar'}</span>
 												<h3 id='rend-seccion' className={s.sectionTitle}>
 													{ETIQUETAS[seccion]}
 												</h3>
