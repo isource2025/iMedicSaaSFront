@@ -535,6 +535,30 @@
   color: var(--ink);
 }
 
+/* ---------------------------------------------------------------- imágenes (adjuntos + PACS) */
+
+.imagenesStack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.imagenesBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.imagenesBlockTitle {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink-muted, #475569);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
 /* ---------------------------------------------------------------- cards */
 
 .cardList {

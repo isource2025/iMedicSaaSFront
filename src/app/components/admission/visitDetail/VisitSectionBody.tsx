@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import dynamic from 'next/dynamic';
 import { buildHCIPhysicalExamSections, HCI_CAMPOS_TEXTO_LIBRE } from '@/app/utils/hciIngresoDisplay';
 import { buildPacienteFields } from '@/app/components/beds/shared/pacientePedidoFields';
 import type { DatosFiliatoriosPaciente } from '@/app/types/pacienteDatos';
@@ -20,6 +21,8 @@ import {
   type VisitSectionId,
 } from './visitDetailModel';
 import s from './VisitDetail.module.css';
+
+const PacsEstudiosPanel = dynamic(() => import('@/app/components/pacs/PacsEstudiosPanel'), { ssr: false });
 
 // ---------------------------------------------------------------------------
 // Piezas comunes
@@ -784,6 +787,7 @@ export type VisitSectionBodyProps = {
   allowAdjuntosUpload?: boolean;
   hidePatientSnapshot?: boolean;
   onReloadData?: () => void;
+  onPacsCountChange?: (count: number) => void;
 };
 
 export default function VisitSectionBody({
@@ -794,15 +798,30 @@ export default function VisitSectionBody({
   allowAdjuntosUpload,
   hidePatientSnapshot,
   onReloadData,
+  onPacsCountChange,
 }: VisitSectionBodyProps) {
   if (id === 'adjuntos') {
     return (
-      <AdmissionAdjuntosGrid
-        items={rows}
-        numeroVisita={numeroVisita}
-        allowUpload={Boolean(allowAdjuntosUpload && numeroVisita)}
-        onUploaded={onReloadData}
-      />
+      <div className={s.imagenesStack}>
+        {numeroVisita ? (
+          <div className={s.imagenesBlock}>
+            <h4 className={s.imagenesBlockTitle}>Estudios PACS (tomógrafo)</h4>
+            <PacsEstudiosPanel
+              numeroVisita={numeroVisita}
+              onEstudiosCountChange={onPacsCountChange}
+            />
+          </div>
+        ) : null}
+        <div className={s.imagenesBlock}>
+          <h4 className={s.imagenesBlockTitle}>Archivos adjuntos</h4>
+          <AdmissionAdjuntosGrid
+            items={rows}
+            numeroVisita={numeroVisita}
+            allowUpload={Boolean(allowAdjuntosUpload && numeroVisita)}
+            onUploaded={onReloadData}
+          />
+        </div>
+      </div>
     );
   }
   if (!rows.length) {

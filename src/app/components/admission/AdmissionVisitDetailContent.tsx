@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import {
   ArrowDownWideNarrow,
@@ -31,6 +31,7 @@ import {
   type VisitSectionGroup,
   type VisitSectionId,
 } from './visitDetail/visitDetailModel';
+import { pacsService } from '@/app/services/pacsService';
 import s from './visitDetail/VisitDetail.module.css';
 
 export type VisitDetailSectionId = VisitDetailTabId;
@@ -289,11 +290,33 @@ export default function AdmissionVisitDetailContent({
 }: AdmissionVisitDetailContentProps) {
   const fallback: VisitDetailTabId = hideResumen ? 'indicaciones' : 'resumen';
   const [active, setActive] = useState<VisitDetailTabId>(initialSection ?? fallback);
+  const [pacsCount, setPacsCount] = useState(0);
   const mainRef = useRef<HTMLDivElement>(null);
+  const onPacsCountChange = useCallback((n: number) => setPacsCount(n), []);
 
   useEffect(() => {
     setActive(initialSection && !(hideResumen && initialSection === 'resumen') ? initialSection : fallback);
   }, [numeroVisita, initialSection, hideResumen, fallback]);
+
+  useEffect(() => {
+    if (!numeroVisita) {
+      setPacsCount(0);
+      return;
+    }
+    let cancelled = false;
+    setPacsCount(0);
+    pacsService
+      .listarEstudiosVisita(numeroVisita)
+      .then((r) => {
+        if (!cancelled) setPacsCount(r.studies.length);
+      })
+      .catch(() => {
+        if (!cancelled) setPacsCount(0);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [numeroVisita]);
 
   const sectionId: VisitSectionId | null = singleSectionOnly ?? (active === 'resumen' ? null : active);
   const ctl = useSectionRows(data, sectionId);
@@ -306,10 +329,17 @@ export default function AdmissionVisitDetailContent({
   const counts = useMemo(() => {
     const m = new Map<VisitSectionId, number>();
     if (data) SECTIONS.forEach((sec) => m.set(sec.id, sec.rows(data).length));
+    if (pacsCount > 0) {
+      m.set('adjuntos', (m.get('adjuntos') ?? 0) + pacsCount);
+    }
     return m;
-  }, [data]);
+  }, [data, pacsCount]);
 
   const filteredOut = ctl.all.length > 0 && ctl.rows.length === 0;
+  const imagenesCount =
+    sectionId === 'adjuntos' ? ctl.all.length + pacsCount : ctl.all.length;
+  const imagenesVisible =
+    sectionId === 'adjuntos' ? ctl.rows.length + pacsCount : ctl.rows.length;
 
   const sectionBody = sectionId ? (
     <VisitSectionBody
@@ -320,6 +350,7 @@ export default function AdmissionVisitDetailContent({
       allowAdjuntosUpload={allowAdjuntosUpload}
       hidePatientSnapshot={hidePatientSnapshot}
       onReloadData={onReloadData}
+      onPacsCountChange={sectionId === 'adjuntos' ? onPacsCountChange : undefined}
     />
   ) : null;
 
@@ -342,7 +373,7 @@ export default function AdmissionVisitDetailContent({
         {hideToolbar ? null : (
           <div className={s.inlineHead}>
             <h4>{SECTION_BY_ID[singleSectionOnly].label}</h4>
-            <span className={s.countPill}>{ctl.all.length}</span>
+            <span className={s.countPill}>{imagenesCount}</span>
           </div>
         )}
         {hideToolbar ? null : <SectionToolbar ctl={ctl} />}
@@ -444,7 +475,9 @@ export default function AdmissionVisitDetailContent({
                   </h3>
                 </div>
                 <span className={s.countPill}>
-                  {ctl.rows.length !== ctl.all.length ? `${ctl.rows.length} de ${ctl.all.length}` : ctl.all.length}
+                  {imagenesVisible !== imagenesCount
+                    ? `${imagenesVisible} de ${imagenesCount}`
+                    : imagenesCount}
                 </span>
               </div>
               <SectionToolbar ctl={ctl} />
