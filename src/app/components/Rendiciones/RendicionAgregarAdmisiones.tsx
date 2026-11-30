@@ -115,7 +115,6 @@ export default function RendicionAgregarAdmisiones({ id, cobertura, periodo, onA
 	const [marcadas, setMarcadas] = useState<Set<string>>(new Set());
 	const [porcentajes, setPorcentajes] = useState<Record<string, string>>({});
 	const [filtroTipo, setFiltroTipo] = useState<'todos' | TipoAgregable>('todos');
-	const [pctDefault, setPctDefault] = useState('100');
 	const [confirmar, setConfirmar] = useState(false);
 	const [grabando, setGrabando] = useState(false);
 
@@ -234,19 +233,6 @@ export default function RendicionAgregarAdmisiones({ id, cobertura, periodo, onA
 			}
 			return sig;
 		});
-
-	const aplicarPctDefault = () => {
-		const p = Number(pctDefault.replace(',', '.'));
-		if (!pctValido(p)) {
-			toast.warning(`El porcentaje tiene que ser mayor a 0 y hasta ${MAX_PORCENTAJE}.`);
-			return;
-		}
-		setPorcentajes((prev) => {
-			const sig = { ...prev };
-			for (const l of visibles) sig[l.clave] = String(p);
-			return sig;
-		});
-	};
 
 	const grabar = async () => {
 		const elegidasLineas = validas
@@ -451,7 +437,6 @@ export default function RendicionAgregarAdmisiones({ id, cobertura, periodo, onA
 	}
 
 	// ─────────────────────────────── Paso 2 ───────────────────────────────
-	const visiblesMarcadas = visibles.filter((l) => marcadas.has(l.clave)).length;
 	const paciente = (n: number) => lineas.find((l) => l.numeroVisita === n)?.paciente;
 
 	return (
@@ -473,33 +458,6 @@ export default function RendicionAgregarAdmisiones({ id, cobertura, periodo, onA
 							</span>
 						</button>
 					))}
-				</div>
-				<div className={c.accionesGrilla} style={{ marginBottom: 0 }}>
-					<button type='button' className={c.btnGhost} onClick={() => marcar(visibles.map((l) => l.clave), true)}>
-						<Check size={15} aria-hidden />
-						Todos
-					</button>
-					<button type='button' className={c.btnGhost} onClick={() => marcar(visibles.map((l) => l.clave), false)}>
-						Ninguno
-					</button>
-					<span className={c.subtexto}>
-						{fmtNumero(visiblesMarcadas)} de {fmtNumero(visibles.length)}{' '}
-						{filtroTipo === 'todos' ? 'prestaciones' : FILTROS_TIPO.find((f) => f.id === filtroTipo)?.label.toLowerCase()} marcadas
-					</span>
-					<div className={c.accionesDerecha}>
-						<label className={a.pctDefault}>
-							% por defecto
-							<input
-								className={a.inputPct}
-								inputMode='decimal'
-								value={pctDefault}
-								onChange={(e) => setPctDefault(e.target.value)}
-							/>
-						</label>
-						<button type='button' className={c.btnGhost} onClick={aplicarPctDefault} disabled={!visibles.length}>
-							Aplicar a {filtroTipo === 'todos' ? 'todas' : 'las filtradas'}
-						</button>
-					</div>
 				</div>
 			</div>
 
