@@ -287,10 +287,16 @@ export default function RendicionAgregarAdmisiones({ id, cobertura, periodo, onA
 							buscar();
 						}}
 					>
-						<label className={c.campo}>
-							<span className={c.campoLabel}>N° de admisión</span>
-							<input className={c.input} inputMode='numeric' value={filtros.visita} onChange={set('visita')} />
-						</label>
+					<label className={c.campo}>
+						<span className={c.campoLabel}>N° de admisión</span>
+						<input
+							className={c.input}
+							inputMode='numeric'
+							value={filtros.visita}
+							onChange={set('visita')}
+							title='Si completás el N° de admisión, se ignoran las fechas de ingreso/egreso'
+						/>
+					</label>
 						<label className={c.campo}>
 							<span className={c.campoLabel}>ID paciente</span>
 							<input className={c.input} inputMode='numeric' value={filtros.paciente} onChange={set('paciente')} />
