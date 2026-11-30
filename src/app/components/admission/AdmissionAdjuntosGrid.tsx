@@ -53,6 +53,7 @@ function AdjuntoCard({
   idAdjunto,
   nombreArchivo,
   fechaCarga,
+  subidoPor,
   origen,
   canDelete,
   deleting,
@@ -62,6 +63,7 @@ function AdjuntoCard({
   idAdjunto: number;
   nombreArchivo: string;
   fechaCarga?: string;
+  subidoPor?: string;
   origen?: string;
   canDelete: boolean;
   deleting: boolean;
@@ -154,6 +156,11 @@ function AdjuntoCard({
               {fecha}
             </span>
           ) : null}
+          {subidoPor ? (
+            <span className={styles.captionAutor} title={`Subido por ${subidoPor}`}>
+              Subido por {subidoPor}
+            </span>
+          ) : null}
         </div>
       </button>
       {canDelete ? (
@@ -209,7 +216,9 @@ export default function AdmissionAdjuntosGrid({
         const fechaCarga = str(raw.FechaCarga ?? raw.Fecha ?? raw.fechaCarga);
         const idOperador = parseIdOperador(raw);
         const origen = etiquetaOrigen(raw.Origen ?? raw.origen);
-        return [{ id, name, fechaCarga, idOperador, origen }];
+        const subidoPor =
+          str(raw.NombreUsuario ?? raw.nombreUsuario ?? raw.NombreOperador).trim() || '';
+        return [{ id, name, fechaCarga, idOperador, origen, subidoPor }];
       }),
     [items]
   );
@@ -319,6 +328,7 @@ export default function AdmissionAdjuntosGrid({
                 idAdjunto={it.id}
                 nombreArchivo={it.name}
                 fechaCarga={it.fechaCarga}
+                subidoPor={it.subidoPor}
                 origen={it.origen}
                 canDelete={puedeEliminarItem(it.idOperador)}
                 deleting={deletingId === it.id}

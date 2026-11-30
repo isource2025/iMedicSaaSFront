@@ -60,6 +60,27 @@ export function normalizarDni(dni: string | number | null | undefined): string {
   return String(dni ?? '').replace(/\D/g, '');
 }
 
+/** Cache in-flight/resultado para que el prefetch (count) y el panel compartan la misma carga. */
+const VISITA_TTL_MS = 90_000;
+const visitaCache = new Map<number, { at: number; promise: Promise<PacsEstudiosVisita> }>();
+
+function listarEstudiosVisitaCached(numeroVisita: number): Promise<PacsEstudiosVisita> {
+  const nv = Number(numeroVisita);
+  const hit = visitaCache.get(nv);
+  if (hit && Date.now() - hit.at < VISITA_TTL_MS) return hit.promise;
+  const promise = getJson<PacsEstudiosVisita>(
+    `/pacs/visitas/${encodeURIComponent(String(nv))}/estudios`,
+    'No se pudieron obtener los estudios de la visita',
+  )
+    .then((data) => ({ ...data, studies: data.studies ?? [] }))
+    .catch((err) => {
+      visitaCache.delete(nv);
+      throw err;
+    });
+  visitaCache.set(nv, { at: Date.now(), promise });
+  return promise;
+}
+
 export const pacsService = {
   async listarEstudios(dni: string): Promise<PacsEstudio[]> {
     const id = normalizarDni(dni);
@@ -71,11 +92,14 @@ export const pacsService = {
   },
 
   async listarEstudiosVisita(numeroVisita: number): Promise<PacsEstudiosVisita> {
-    const data = await getJson<PacsEstudiosVisita>(
-      `/pacs/visitas/${encodeURIComponent(String(numeroVisita))}/estudios`,
-      'No se pudieron obtener los estudios de la visita',
-    );
-    return { ...data, studies: data.studies ?? [] };
+    return listarEstudiosVisitaCached(numeroVisita);
+  },
+
+  /** Arranca la carga sin esperar; útil al abrir adjuntos / HC. */
+  prefetchEstudiosVisita(numeroVisita: number | null | undefined): void {
+    const nv = Number(numeroVisita);
+    if (!Number.isFinite(nv) || nv <= 0) return;
+    void listarEstudiosVisitaCached(nv).catch(() => undefined);
   },
 
   async listarSeries(studyUid: string): Promise<PacsSerie[]> {

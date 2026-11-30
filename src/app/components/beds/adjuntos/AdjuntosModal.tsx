@@ -76,25 +76,10 @@ export default function AdjuntosModal({ numeroVisita, isOpen, onClose }: Adjunto
       setDicomCount(0);
       setPacsCount(null);
       loadAdjuntos();
+      pacsService.prefetchEstudiosVisita(numeroVisita);
     } else {
       verifyGenRef.current += 1;
     }
-  }, [isOpen, numeroVisita]);
-
-  useEffect(() => {
-    if (!isOpen || !numeroVisita) return;
-    let cancelled = false;
-    pacsService
-      .listarEstudiosVisita(numeroVisita)
-      .then((r) => {
-        if (!cancelled) setPacsCount(r.studies.length);
-      })
-      .catch(() => {
-        if (!cancelled) setPacsCount(0);
-      });
-    return () => {
-      cancelled = true;
-    };
   }, [isOpen, numeroVisita]);
 
   useEffect(() => {
@@ -301,11 +286,14 @@ export default function AdjuntosModal({ numeroVisita, isOpen, onClose }: Adjunto
             </button>
           </div>
 
-          {modo === 'pacs' ? (
-            <PacsEstudiosPanel
-              numeroVisita={numeroVisita}
-              onEstudiosCountChange={onPacsCountChange}
-            />
+          {/* Montado siempre: PACS arranca al abrir el modal, no al llegar a la pestaña. */}
+          {numeroVisita ? (
+            <div hidden={modo !== 'pacs'} aria-hidden={modo !== 'pacs'}>
+              <PacsEstudiosPanel
+                numeroVisita={numeroVisita}
+                onEstudiosCountChange={onPacsCountChange}
+              />
+            </div>
           ) : null}
 
           {modo === 'archivos' && (

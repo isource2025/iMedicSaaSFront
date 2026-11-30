@@ -163,6 +163,9 @@ export default function AgendaAdjuntosTab({ idTurno, onUploadingChange }: Props)
 							<span className={styles.meta}>
 								{a.TipoImagenNombre || '—'} ·{' '}
 								{a.FechaCarga ? formatFechaHoraWall(a.FechaCarga) || '—' : '—'}
+								{a.NombreUsuario?.trim()
+									? ` · Subido por ${a.NombreUsuario.trim()}`
+									: ''}
 							</span>
 						</li>
 					))}

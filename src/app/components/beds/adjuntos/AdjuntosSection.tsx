@@ -170,18 +170,7 @@ export default function AdjuntosSection({
       setPacsCount(null);
       return;
     }
-    let cancelled = false;
-    pacsService
-      .listarEstudiosVisita(numeroVisita)
-      .then((r) => {
-        if (!cancelled) setPacsCount(r.studies.length);
-      })
-      .catch(() => {
-        if (!cancelled) setPacsCount(0);
-      });
-    return () => {
-      cancelled = true;
-    };
+    pacsService.prefetchEstudiosVisita(numeroVisita);
   }, [numeroVisita]);
 
   useEffect(() => {
@@ -363,11 +352,14 @@ export default function AdjuntosSection({
         </div>
       }
     >
-      {modo === 'pacs' && numeroVisita ? (
-        <PacsEstudiosPanel
-          numeroVisita={numeroVisita}
-          onEstudiosCountChange={onPacsCountChange}
-        />
+      {/* Montado siempre: PACS arranca al entrar a adjuntos, no al clickear la pestaña. */}
+      {numeroVisita ? (
+        <div hidden={modo !== 'pacs'} aria-hidden={modo !== 'pacs'}>
+          <PacsEstudiosPanel
+            numeroVisita={numeroVisita}
+            onEstudiosCountChange={onPacsCountChange}
+          />
+        </div>
       ) : null}
 
       {modo !== 'pacs' ? <p className={styles.cargadoPor}>Cargás como {etiquetaUsuarioActual()}</p> : null}

@@ -305,6 +305,7 @@ export default function AdmissionVisitDetailContent({
     }
     let cancelled = false;
     setPacsCount(0);
+    // Prefetch al abrir la HC: cuando entren a Imágenes el panel ya tiene (o está cargando) los PACS.
     pacsService
       .listarEstudiosVisita(numeroVisita)
       .then((r) => {

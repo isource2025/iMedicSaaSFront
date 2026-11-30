@@ -438,8 +438,14 @@ export default function FileList({
                         <span>{adjuntosService.formatearTamanio(adjunto.TamanioBytes)}</span>
                         <span className={styles.separator}>•</span>
                         <span>{formatearFecha(adjunto.FechaCarga)}</span>
-                        <span className={styles.separator}>•</span>
-                        <span>{adjunto.NombreUsuario}</span>
+                        {adjunto.NombreUsuario?.trim() ? (
+                          <>
+                            <span className={styles.separator}>•</span>
+                            <span title={`Subido por ${adjunto.NombreUsuario}`}>
+                              Subido por {adjunto.NombreUsuario.trim()}
+                            </span>
+                          </>
+                        ) : null}
                       </div>
                     </div>
                     {renderActions(adjunto)}
@@ -491,6 +497,14 @@ export default function FileList({
                       {fecha ? (
                         <div className={styles.thumbFecha} title={fecha}>
                           {fecha}
+                        </div>
+                      ) : null}
+                      {adjunto.NombreUsuario?.trim() ? (
+                        <div
+                          className={styles.thumbAutor}
+                          title={`Subido por ${adjunto.NombreUsuario}`}
+                        >
+                          Subido por {adjunto.NombreUsuario.trim()}
                         </div>
                       ) : null}
                       {renderActions(adjunto)}

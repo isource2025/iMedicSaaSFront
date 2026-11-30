@@ -297,6 +297,15 @@
   text-overflow: ellipsis;
 }
 
+.thumbAutor {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .thumbHit {
   position: relative;
   display: block;
