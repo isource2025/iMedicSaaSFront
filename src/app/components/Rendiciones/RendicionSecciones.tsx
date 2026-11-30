@@ -333,18 +333,10 @@ export function SeccionPacientes({
 
 			{elegida ? (
 				<>
-					<div className={c.accionesGrilla} style={{ marginTop: '0.75rem' }}>
-						<h4 className={c.seccionTitulo} style={{ margin: 0, flex: 1 }}>
-							Prácticas de la admisión {elegida.numeroVisita}
-							{elegida.paciente.nombre ? ` · ${elegida.paciente.nombre}` : ''}
-						</h4>
-						{puedeQuitar ? (
-							<button type='button' className={c.btnDanger} onClick={() => setConfirmarVisita(elegida)}>
-								<Trash2 size={15} aria-hidden />
-								Quitar admisión
-							</button>
-						) : null}
-					</div>
+					<h4 className={c.seccionTitulo}>
+						Prácticas de la admisión {elegida.numeroVisita}
+						{elegida.paciente.nombre ? ` · ${elegida.paciente.nombre}` : ''}
+					</h4>
 					{lineas.error ? <p className={c.error}>{lineas.error}</p> : null}
 					{lineas.cargando && !lineas.datos ? (
 						<Cargando texto='Cargando prácticas…' />
