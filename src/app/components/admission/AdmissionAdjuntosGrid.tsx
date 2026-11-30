@@ -187,11 +187,14 @@ export default function AdmissionAdjuntosGrid({
   numeroVisita,
   allowUpload = false,
   onUploaded,
+  embedded = false,
 }: {
   items: Record<string, unknown>[];
   numeroVisita?: number | null;
   allowUpload?: boolean;
   onUploaded?: () => void;
+  /** HC / documentación: encabezado compacto sin caja “Archivos de la visita”. */
+  embedded?: boolean;
 }) {
   const [viewer, setViewer] = useState<AdjuntoViewerState | null>(null);
   const [viewerLoading, setViewerLoading] = useState(false);
@@ -287,6 +290,16 @@ export default function AdmissionAdjuntosGrid({
     }
   };
 
+  const uploadModal =
+    allowUpload && numeroVisita ? (
+      <SubirAdjuntoModal
+        isOpen={subirOpen}
+        onClose={() => setSubirOpen(false)}
+        titleMeta={`Visita #${numeroVisita}`}
+        onConfirm={handleUpload}
+      />
+    ) : null;
+
   return (
     <>
       <AdjuntoFileViewer viewer={viewer} loading={viewerLoading} onClose={closeViewer} />
@@ -299,28 +312,40 @@ export default function AdmissionAdjuntosGrid({
         onClose={() => setPendingDeleteId(null)}
         onConfirm={() => void confirmDelete()}
       />
-      {allowUpload && numeroVisita ? (
-        <>
-          <div className={styles.uploadBox}>
-            <p className={styles.uploadTitle}>Archivos de la visita</p>
-            <SubirAdjuntoButton onClick={() => setSubirOpen(true)} />
+      {uploadModal}
+
+      {embedded ? (
+        <header className={styles.embeddedHead}>
+          <div className={styles.embeddedHeadText}>
+            <h4 className={styles.embeddedTitle}>Archivos</h4>
+            <span className={styles.embeddedMeta}>
+              {parsedItems.length
+                ? `${parsedItems.length} ${parsedItems.length === 1 ? 'archivo' : 'archivos'}`
+                : 'Sin archivos cargados'}
+            </span>
           </div>
-          <SubirAdjuntoModal
-            isOpen={subirOpen}
-            onClose={() => setSubirOpen(false)}
-            titleMeta={`Visita #${numeroVisita}`}
-            onConfirm={handleUpload}
-          />
-        </>
+          {allowUpload && numeroVisita ? (
+            <SubirAdjuntoButton onClick={() => setSubirOpen(true)} label="+ Subir" />
+          ) : null}
+        </header>
+      ) : allowUpload && numeroVisita ? (
+        <div className={styles.uploadBox}>
+          <p className={styles.uploadTitle}>Archivos de la visita</p>
+          <SubirAdjuntoButton onClick={() => setSubirOpen(true)} />
+        </div>
       ) : null}
+
       {deleteError ? <p className={styles.uploadError}>{deleteError}</p> : null}
+
       {!parsedItems.length ? (
-        <p className={styles.hint}>No hay adjuntos cargados aún.</p>
+        embedded ? null : <p className={styles.hint}>No hay adjuntos cargados aún.</p>
       ) : (
         <>
-          <p className={styles.hint}>
-            Vista previa cargada al abrir esta pestaña. Clic en la tarjeta para ver el archivo.
-          </p>
+          {embedded ? null : (
+            <p className={styles.hint}>
+              Vista previa cargada al abrir esta pestaña. Clic en la tarjeta para ver el archivo.
+            </p>
+          )}
           <div className={styles.grid}>
             {visibleItems.map((it) => (
               <AdjuntoCard

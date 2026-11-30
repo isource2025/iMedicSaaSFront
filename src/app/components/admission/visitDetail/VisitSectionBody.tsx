@@ -804,23 +804,27 @@ export default function VisitSectionBody({
     return (
       <div className={s.imagenesStack}>
         {numeroVisita ? (
-          <div className={s.imagenesBlock}>
-            <h4 className={s.imagenesBlockTitle}>Estudios PACS (tomógrafo)</h4>
+          <section className={s.imagenesBlock} aria-label="Estudios del tomógrafo">
+            <header className={s.imagenesBlockHead}>
+              <h4 className={s.imagenesBlockTitle}>Tomógrafo</h4>
+              <span className={s.imagenesBlockHint}>Estudios PACS de esta visita</span>
+            </header>
             <PacsEstudiosPanel
               numeroVisita={numeroVisita}
+              compact
               onEstudiosCountChange={onPacsCountChange}
             />
-          </div>
+          </section>
         ) : null}
-        <div className={s.imagenesBlock}>
-          <h4 className={s.imagenesBlockTitle}>Archivos adjuntos</h4>
+        <section className={s.imagenesBlock} aria-label="Archivos adjuntos">
           <AdmissionAdjuntosGrid
             items={rows}
             numeroVisita={numeroVisita}
             allowUpload={Boolean(allowAdjuntosUpload && numeroVisita)}
             onUploaded={onReloadData}
+            embedded
           />
-        </div>
+        </section>
       </div>
     );
   }

@@ -41,12 +41,15 @@ interface PacsEstudiosPanelProps {
   documento?: string | number | null;
   /** Notifica la cantidad de estudios (para badges en pills). */
   onEstudiosCountChange?: (count: number) => void;
+  /** Layout más denso (HC / documentación). */
+  compact?: boolean;
 }
 
 export default function PacsEstudiosPanel({
   numeroVisita,
   documento,
   onEstudiosCountChange,
+  compact = false,
 }: PacsEstudiosPanelProps) {
   const porVisita = Boolean(numeroVisita && numeroVisita > 0);
   const [dni, setDni] = useState(normalizarDni(documento));
@@ -140,12 +143,14 @@ export default function PacsEstudiosPanel({
   }
 
   const contexto = rango
-    ? `Tomógrafo · DNI ${dni} · del ${fechaIso(rango.desde)} al ${rango.egresada ? fechaIso(rango.hasta) : 'hoy (internación en curso)'}`
+    ? compact
+      ? `DNI ${dni} · ${fechaIso(rango.desde)}${rango.egresada ? ` → ${fechaIso(rango.hasta)}` : ' → hoy'}`
+      : `Tomógrafo · DNI ${dni} · del ${fechaIso(rango.desde)} al ${rango.egresada ? fechaIso(rango.hasta) : 'hoy (internación en curso)'}`
     : '';
 
   if (estudio) {
     return (
-      <div className={styles.panel}>
+      <div className={`${styles.panel} ${compact ? styles.panelCompact : ''}`}>
         <div className={styles.studyHeader}>
           <button type="button" className={styles.backBtn} onClick={() => setEstudio(null)}>
             ← Estudios
@@ -193,14 +198,16 @@ export default function PacsEstudiosPanel({
   }
 
   return (
-    <div className={styles.panel}>
-      {contexto ? <div className={styles.seriesSingle}>{contexto}</div> : null}
+    <div className={`${styles.panel} ${compact ? styles.panelCompact : ''}`}>
+      {contexto ? <div className={compact ? styles.contextoCompact : styles.seriesSingle}>{contexto}</div> : null}
       {error ? <div className={styles.error}>{error}</div> : null}
       {loading ? (
-        <div className={styles.empty}>{porVisita ? 'Buscando estudios de esta visita…' : `Buscando estudios del DNI ${dni}…`}</div>
+        <div className={compact ? styles.emptyCompact : styles.empty}>
+          {porVisita ? 'Buscando estudios de esta visita…' : `Buscando estudios del DNI ${dni}…`}
+        </div>
       ) : null}
       {!loading && !error && estudios.length === 0 ? (
-        <div className={styles.empty}>
+        <div className={compact ? styles.emptyCompact : styles.empty}>
           {porVisita ? 'No hay estudios del tomógrafo en esta visita.' : `No hay estudios en el PACS para el DNI ${dni}.`}
         </div>
       ) : null}
@@ -208,7 +215,11 @@ export default function PacsEstudiosPanel({
         <ul className={styles.studyList}>
           {estudios.map((e) => (
             <li key={e.studyInstanceUid}>
-              <button type="button" className={styles.studyItem} onClick={() => void abrirEstudio(e)}>
+              <button
+                type="button"
+                className={compact ? `${styles.studyItem} ${styles.studyItemCompact}` : styles.studyItem}
+                onClick={() => void abrirEstudio(e)}
+              >
                 <span className={styles.studyDate}>{fechaDicom(e.studyDate, e.studyTime)}</span>
                 <span className={styles.studyDesc}>
                   {e.studyDescription || 'Estudio sin descripción'}

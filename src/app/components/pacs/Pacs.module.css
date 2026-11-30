@@ -77,11 +77,29 @@
   gap: 12px;
 }
 
+.panelCompact {
+  gap: 8px;
+}
+
 .empty {
   text-align: center;
   padding: 32px 16px;
   color: #64748b;
   font-size: 14px;
+}
+
+.emptyCompact {
+  margin: 0;
+  padding: 10px 0 2px;
+  color: #64748b;
+  font-size: 0.84rem;
+  text-align: left;
+}
+
+.contextoCompact {
+  margin: 0;
+  font-size: 0.75rem;
+  color: #64748b;
 }
 
 .error {
@@ -116,6 +134,13 @@
   text-align: left;
   cursor: pointer;
   transition: border-color 0.15s, background 0.15s;
+}
+
+.studyItemCompact {
+  grid-template-columns: 132px 1fr auto auto;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
 }
 
 .studyItem:hover {
