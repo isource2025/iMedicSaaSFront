@@ -85,7 +85,7 @@ export const rendicionesService = {
 		dato<BusquedaAdmisionesAgregar>(
 			apiService.get(`/rendiciones/${id}/agregar/admisiones`, {
 				timeout: 120000,
-				params: limpio({ ...filtros, soloPendientes: filtros.soloPendientes === false ? 0 : 1 }),
+				params: limpio(filtros),
 			}),
 		),
 
@@ -94,6 +94,14 @@ export const rendicionesService = {
 
 	confirmarAgregar: (id: number, visitas: number[], lineas: LineaAFacturar[]) =>
 		dato<ResultadoAgregar>(apiService.post(`/rendiciones/${id}/agregar`, { visitas, lineas }, { timeout: 180000 })),
+
+	quitarAdmision: (id: number, visita: number) =>
+		dato<{ visita: number; borradas: number }>(apiService.delete(`/rendiciones/${id}/visitas/${visita}`)),
+
+	quitarLinea: (id: number, idDetalle: number) =>
+		dato<{ idDetalle: number; visita: number; borradas: number }>(
+			apiService.delete(`/rendiciones/${id}/lineas/${idDetalle}`),
+		),
 
 	reporteResumen: (id: number, filtros: FiltrosReporteResumen) => {
 		const tipos = (filtros.tipos?.length ? filtros.tipos : ['G', 'H', 'M']).join(',');

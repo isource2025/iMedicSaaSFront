@@ -475,7 +475,6 @@ export interface FiltrosAdmisionesAgregar {
 	ingresoHasta?: string;
 	egresoDesde?: string;
 	egresoHasta?: string;
-	soloPendientes?: boolean;
 }
 
 export interface AdmisionAgregable {

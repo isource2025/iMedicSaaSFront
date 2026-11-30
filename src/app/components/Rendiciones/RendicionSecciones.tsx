@@ -1,8 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Trash2 } from 'lucide-react';
+import ConfirmDialog from '@/app/components/Agenda/ConfirmDialog';
 import Pagination from '@/app/components/UI/Pagination';
 import InfoHint from '@/app/components/UI/InfoHint';
+import { useToast } from '@/app/components/UI/ToastProvider';
 import { rendicionesService } from '@/app/services/rendicionesService';
 import { mensajeDeError } from '@/app/utils/apiError';
 import type {
@@ -124,13 +127,27 @@ function documento(v: VisitaRendida): string {
 	return `${d.tipo && d.tipo !== 'DNI' ? `${d.tipo} ` : ''}${d.numero}`;
 }
 
-export function SeccionPacientes({ id }: { id: number }) {
+export function SeccionPacientes({
+	id,
+	puedeQuitar = false,
+	onCambio,
+}: {
+	id: number;
+	/** Solo admin (GESTIONAR) y rendición abierta. */
+	puedeQuitar?: boolean;
+	onCambio?: () => void;
+}) {
+	const toast = useToast();
 	const [q, setQ] = useState('');
 	const [qAplicada, setQAplicada] = useState('');
 	const [sinValor, setSinValor] = useState(false);
 	const [pagina, setPagina] = useState(1);
 	const [elegida, setElegida] = useState<VisitaRendida | null>(null);
 	const [paginaLineas, setPaginaLineas] = useState(1);
+	const [reloadKey, setReloadKey] = useState(0);
+	const [confirmarVisita, setConfirmarVisita] = useState<VisitaRendida | null>(null);
+	const [confirmarLinea, setConfirmarLinea] = useState<LineaRendida | null>(null);
+	const [quitando, setQuitando] = useState(false);
 
 	useEffect(() => {
 		const t = setTimeout(() => {
@@ -142,7 +159,7 @@ export function SeccionPacientes({ id }: { id: number }) {
 
 	const visitas = usePagina<VisitaRendida>(
 		() => rendicionesService.visitas(id, { q: qAplicada || undefined, sinValor, pagina, tamPagina: TAM_VISITAS }),
-		`${id}|${qAplicada}|${sinValor}|${pagina}`,
+		`${id}|${qAplicada}|${sinValor}|${pagina}|${reloadKey}`,
 	);
 
 	useEffect(() => {
@@ -157,11 +174,49 @@ export function SeccionPacientes({ id }: { id: number }) {
 			nroVisita === null
 				? Promise.resolve({ filas: [], total: 0, pagina: 1, tamPagina: TAM_LINEAS })
 				: rendicionesService.lineas(id, { visita: nroVisita, pagina: paginaLineas, tamPagina: TAM_LINEAS }),
-		`${id}|${nroVisita}|${paginaLineas}`,
+		`${id}|${nroVisita}|${paginaLineas}|${reloadKey}`,
 	);
 
 	const totalPaginas = visitas.datos ? Math.max(1, Math.ceil(visitas.datos.total / TAM_VISITAS)) : 1;
 	const totalPaginasLineas = lineas.datos ? Math.max(1, Math.ceil(lineas.datos.total / TAM_LINEAS)) : 1;
+
+	const refrescar = () => {
+		setReloadKey((k) => k + 1);
+		onCambio?.();
+	};
+
+	const quitarVisita = async () => {
+		if (!confirmarVisita) return;
+		setQuitando(true);
+		try {
+			const r = await rendicionesService.quitarAdmision(id, confirmarVisita.numeroVisita);
+			toast.success(
+				`Se quitó la admisión ${confirmarVisita.numeroVisita} (${fmtNumero(r.borradas)} prestaciones). Vuelven a ser facturables.`,
+			);
+			setConfirmarVisita(null);
+			setElegida(null);
+			refrescar();
+		} catch (e) {
+			toast.error(mensajeDeError(e, 'No se pudo quitar la admisión'));
+		} finally {
+			setQuitando(false);
+		}
+	};
+
+	const quitarLinea = async () => {
+		if (!confirmarLinea) return;
+		setQuitando(true);
+		try {
+			await rendicionesService.quitarLinea(id, confirmarLinea.id);
+			toast.success('Se quitó la prestación. Vuelve a ser facturable.');
+			setConfirmarLinea(null);
+			refrescar();
+		} catch (e) {
+			toast.error(mensajeDeError(e, 'No se pudo quitar la prestación'));
+		} finally {
+			setQuitando(false);
+		}
+	};
 
 	return (
 		<div className={c.maestroDetalle}>
@@ -210,6 +265,7 @@ export function SeccionPacientes({ id }: { id: number }) {
 									<th className={c.num}>Medicamentos</th>
 									<th className={c.num}>Otros</th>
 									<th className={c.num}>Total admisión</th>
+									{puedeQuitar ? <th className={c.num} /> : null}
 								</tr>
 							</thead>
 							<tbody>
@@ -245,6 +301,22 @@ export function SeccionPacientes({ id }: { id: number }) {
 										<td className={c.num}>
 											<strong>{fmtMoneda(v.importes.total)}</strong>
 										</td>
+										{puedeQuitar ? (
+											<td className={c.num}>
+												<button
+													type='button'
+													className={c.btnDanger}
+													title={`Quitar admisión ${v.numeroVisita} de la rendición`}
+													aria-label={`Quitar admisión ${v.numeroVisita}`}
+													onClick={(e) => {
+														e.stopPropagation();
+														setConfirmarVisita(v);
+													}}
+												>
+													<Trash2 size={14} aria-hidden />
+												</button>
+											</td>
+										) : null}
 									</tr>
 								))}
 							</tbody>
@@ -261,10 +333,18 @@ export function SeccionPacientes({ id }: { id: number }) {
 
 			{elegida ? (
 				<>
-					<h4 className={c.seccionTitulo}>
-						Prácticas de la admisión {elegida.numeroVisita}
-						{elegida.paciente.nombre ? ` · ${elegida.paciente.nombre}` : ''}
-					</h4>
+					<div className={c.accionesGrilla} style={{ marginTop: '0.75rem' }}>
+						<h4 className={c.seccionTitulo} style={{ margin: 0, flex: 1 }}>
+							Prácticas de la admisión {elegida.numeroVisita}
+							{elegida.paciente.nombre ? ` · ${elegida.paciente.nombre}` : ''}
+						</h4>
+						{puedeQuitar ? (
+							<button type='button' className={c.btnDanger} onClick={() => setConfirmarVisita(elegida)}>
+								<Trash2 size={15} aria-hidden />
+								Quitar admisión
+							</button>
+						) : null}
+					</div>
 					{lineas.error ? <p className={c.error}>{lineas.error}</p> : null}
 					{lineas.cargando && !lineas.datos ? (
 						<Cargando texto='Cargando prácticas…' />
@@ -285,6 +365,7 @@ export function SeccionPacientes({ id }: { id: number }) {
 										<th className={c.num}>Imp. unitario</th>
 										<th className={c.num}>Cant.</th>
 										<th className={c.num}>Importe</th>
+										{puedeQuitar ? <th className={c.num} /> : null}
 									</tr>
 								</thead>
 								<tbody>
@@ -302,6 +383,19 @@ export function SeccionPacientes({ id }: { id: number }) {
 											<td className={`${c.num} ${l.sinValor ? c.alertaDiferencia : ''}`}>
 												<strong>{fmtMoneda(l.importeFinal)}</strong>
 											</td>
+											{puedeQuitar ? (
+												<td className={c.num}>
+													<button
+														type='button'
+														className={c.btnGhost}
+														title='Quitar esta prestación'
+														aria-label='Quitar esta prestación'
+														onClick={() => setConfirmarLinea(l)}
+													>
+														<Trash2 size={14} aria-hidden />
+													</button>
+												</td>
+											) : null}
 										</tr>
 									))}
 								</tbody>
@@ -316,6 +410,27 @@ export function SeccionPacientes({ id }: { id: number }) {
 					) : null}
 				</>
 			) : null}
+
+			<ConfirmDialog
+				open={Boolean(confirmarVisita)}
+				title='Quitar admisión de la rendición'
+				message={`Se van a borrar todas las prestaciones de la admisión ${confirmarVisita?.numeroVisita ?? ''}${
+					confirmarVisita?.paciente.nombre ? ` (${confirmarVisita.paciente.nombre})` : ''
+				} en la rendición #${id}. Vuelven a quedar facturables y aparecerán al agregar admisiones.`}
+				confirmLabel='Quitar'
+				busy={quitando}
+				onCancel={() => setConfirmarVisita(null)}
+				onConfirm={quitarVisita}
+			/>
+			<ConfirmDialog
+				open={Boolean(confirmarLinea)}
+				title='Quitar prestación'
+				message={`Se va a quitar esta prestación de la rendición #${id}. Vuelve a quedar facturable.`}
+				confirmLabel='Quitar'
+				busy={quitando}
+				onCancel={() => setConfirmarLinea(null)}
+				onConfirm={quitarLinea}
+			/>
 		</div>
 	);
 }

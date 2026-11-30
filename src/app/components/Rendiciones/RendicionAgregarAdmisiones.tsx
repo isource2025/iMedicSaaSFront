@@ -37,7 +37,6 @@ const FILTROS_VACIOS: FiltrosAdmisionesAgregar = {
 	ingresoHasta: '',
 	egresoDesde: '',
 	egresoHasta: '',
-	soloPendientes: true,
 };
 
 interface Props {
@@ -121,7 +120,7 @@ export default function RendicionAgregarAdmisiones({ id, cobertura, periodo, onA
 	const [grabando, setGrabando] = useState(false);
 
 	const set = (k: keyof FiltrosAdmisionesAgregar) => (e: ChangeEvent<HTMLInputElement>) =>
-		setFiltros((f) => ({ ...f, [k]: k === 'soloPendientes' ? e.target.checked : e.target.value }));
+		setFiltros((f) => ({ ...f, [k]: e.target.value }));
 
 	const buscar = async (f = filtros) => {
 		setBuscando(true);
@@ -200,6 +199,15 @@ export default function RendicionAgregarAdmisiones({ id, cobertura, periodo, onA
 		}
 		return Array.from(m.entries());
 	}, [conError]);
+
+	const conteoTipo = useMemo(() => {
+		const r = { todos: 0, H: 0, G: 0, M: 0 };
+		for (const l of validas) {
+			r.todos += 1;
+			r[l.tipo.valor] += 1;
+		}
+		return r;
+	}, [validas]);
 
 	const resumen = useMemo(() => {
 		const r = { todos: { n: 0, importe: 0 }, H: { n: 0, importe: 0 }, G: { n: 0, importe: 0 }, M: { n: 0, importe: 0 } };
@@ -330,10 +338,6 @@ export default function RendicionAgregarAdmisiones({ id, cobertura, periodo, onA
 						<span className={a.cobertura}>
 							Cobertura: <strong>{cobertura}</strong>
 						</span>
-						<label className={c.check}>
-							<input type='checkbox' checked={filtros.soloPendientes !== false} onChange={set('soloPendientes')} />
-							Solo con prestaciones sin facturar
-						</label>
 						<div className={c.accionesDerecha}>
 							{mes ? (
 								<button
@@ -452,21 +456,19 @@ export default function RendicionAgregarAdmisiones({ id, cobertura, periodo, onA
 	return (
 		<div>
 			{Pasos}
-			<div className={c.kpis} style={{ marginBottom: '0.85rem' }}>
+			<div className={a.filtrosTipo} role='group' aria-label='Filtrar por tipo'>
 				{FILTROS_TIPO.map((f) => (
 					<button
 						key={f.id}
 						type='button'
-						className={`${c.kpi} ${filtroTipo === f.id ? c.kpiActive : ''}`}
+						className={`${a.filtroTipo} ${filtroTipo === f.id ? a.filtroTipoOn : ''}`}
 						onClick={() => setFiltroTipo(f.id)}
 						aria-pressed={filtroTipo === f.id}
 					>
-						<div className={c.kpiLabel}>
-							{f.label} · {fmtNumero(resumen[f.id].n)}
-						</div>
-						<div className={c.kpiValue} style={{ fontSize: '1.05rem' }}>
-							{fmtMoneda(resumen[f.id].importe)}
-						</div>
+						<span className={a.filtroTipoLabel}>{f.label}</span>
+						<span className={a.filtroTipoMeta}>
+							{fmtNumero(conteoTipo[f.id])} · {fmtMoneda(resumen[f.id].importe)} marcados
+						</span>
 					</button>
 				))}
 			</div>
@@ -659,7 +661,7 @@ export default function RendicionAgregarAdmisiones({ id, cobertura, periodo, onA
 			<ConfirmDialog
 				open={confirmar}
 				title='Agregar a la rendición'
-				message={`Se van a grabar ${fmtNumero(resumen.todos.n)} prestaciones por ${fmtMoneda(resumen.todos.importe)} en la rendición #${id}. Quedan valorizadas y no vuelven a aparecer en otra búsqueda.`}
+				message={`Se van a grabar ${fmtNumero(resumen.todos.n)} prestaciones por ${fmtMoneda(resumen.todos.importe)} en la rendición #${id}. Quedan valorizadas y no vuelven a aparecer en otra búsqueda, salvo que las quites desde Gestionar pacientes.`}
 				confirmLabel='Grabar'
 				busy={grabando}
 				onCancel={() => setConfirmar(false)}

@@ -461,7 +461,16 @@ export default function RendicionDetalleModal({ id, catalogos, permisos, onClose
 											</div>
 										) : null}
 
-										{seccion === 'pacientes' ? <SeccionPacientes id={detalle.id} /> : null}
+										{seccion === 'pacientes' ? (
+											<SeccionPacientes
+												id={detalle.id}
+												puedeQuitar={puedeAgregar}
+												onCambio={() => {
+													cargar();
+													onCambio();
+												}}
+											/>
+										) : null}
 
 										{seccion === 'prestaciones' ? <SeccionPrestaciones id={detalle.id} catalogos={catalogos} /> : null}
 

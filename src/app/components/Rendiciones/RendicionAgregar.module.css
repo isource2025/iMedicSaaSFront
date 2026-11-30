@@ -21,6 +21,53 @@
 	transform: translateY(-1px);
 	box-shadow: 0 4px 12px rgba(0, 131, 169, 0.35);
 }
+.filtrosTipo {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 0.5rem;
+	margin-bottom: 0.85rem;
+}
+
+.filtroTipo {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.2rem;
+	width: 100%;
+	padding: 0.65rem 0.85rem;
+	border: 1px solid #cbd5e1;
+	border-radius: 10px;
+	background: #fff;
+	color: #0f172a;
+	font-family: inherit;
+	text-align: left;
+	cursor: pointer;
+	transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+.filtroTipo:hover {
+	border-color: #0083a9;
+	background: #f0f9fc;
+}
+.filtroTipoOn {
+	border-color: #0083a9;
+	background: #e6f6fb;
+	box-shadow: inset 0 0 0 1px #0083a9;
+}
+.filtroTipoLabel {
+	font-size: 0.82rem;
+	font-weight: 700;
+}
+.filtroTipoMeta {
+	font-size: 0.72rem;
+	color: #64748b;
+}
+
+@media (max-width: 720px) {
+	.filtrosTipo {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
 .pasos {
 	display: flex;
 	align-items: center;
