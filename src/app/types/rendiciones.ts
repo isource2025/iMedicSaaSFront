@@ -458,3 +458,73 @@ export interface ReportePracticaResumen {
 		total: number;
 	};
 }
+
+// ─── Agregar admisiones ─────────────────────────────────────────────────────
+
+export type TipoAgregable = 'H' | 'G' | 'M';
+
+export interface FiltrosAdmisionesAgregar {
+	visita?: string;
+	paciente?: string;
+	documento?: string;
+	legajoArt?: string;
+	nombre?: string;
+	clase?: string;
+	/** YYYY-MM-DD */
+	ingresoDesde?: string;
+	ingresoHasta?: string;
+	egresoDesde?: string;
+	egresoHasta?: string;
+	soloPendientes?: boolean;
+}
+
+export interface AdmisionAgregable {
+	numeroVisita: number;
+	paciente: { id: number; nombre: string | null; documento: { tipo: string | null; numero: number } | null };
+	clase: { valor: string; descripcion: string } | null;
+	ingreso: string | null;
+	egreso: string | null;
+	pendientes: { honorarios: number; gastos: number; medicamentos: number };
+}
+
+export interface BusquedaAdmisionesAgregar {
+	filas: AdmisionAgregable[];
+	recortado: boolean;
+	max: number;
+}
+
+export interface LineaDesglose {
+	clave: string;
+	tipo: { valor: TipoAgregable; descripcion: string };
+	idOrigen: number;
+	idPrestacion: number;
+	numeroVisita: number;
+	paciente: string | null;
+	modulo: { valor: string; descripcion: string };
+	practica: { codigo: number; descripcion: string | null };
+	profesional: { matricula: number; nombre: string | null } | null;
+	funcion: { valor: number; descripcion: string | null } | null;
+	fecha: string | null;
+	cantidad: number;
+	/** null cuando la valorización devolvió error. */
+	valorUnitario: number | null;
+	error: string | null;
+	autorizacion: { valor: number; descripcion: string } | null;
+}
+
+export interface DesgloseAgregar {
+	convenio: number;
+	lineas: LineaDesglose[];
+}
+
+export interface LineaAFacturar {
+	tipo: TipoAgregable;
+	idOrigen: number;
+	porcentaje: number;
+}
+
+export interface ResultadoAgregar {
+	grabadas: number;
+	omitidas: number;
+	importes: { honorarios: number; gastos: number; medicamentos: number };
+}

@@ -34,6 +34,7 @@ export default function RendicionesPage() {
 		editar: puede('FACTURACION.RENDICIONES.EDITAR'),
 		eliminar: puede('FACTURACION.RENDICIONES.ELIMINAR'),
 		exportar: puede('FACTURACION.RENDICIONES.EXPORTAR'),
+		gestionar: puede('FACTURACION.RENDICIONES.GESTIONAR'),
 	};
 
 	const [catalogos, setCatalogos] = useState<CatalogosRendicion | null>(null);

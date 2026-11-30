@@ -1,6 +1,11 @@
 import { apiService } from './axios';
 import type {
+	BusquedaAdmisionesAgregar,
 	CatalogosRendicion,
+	DesgloseAgregar,
+	FiltrosAdmisionesAgregar,
+	LineaAFacturar,
+	ResultadoAgregar,
 	DatosCabeceraRendicion,
 	EstadoRendicion,
 	FacturaRendicion,
@@ -75,6 +80,20 @@ export const rendicionesService = {
 		),
 
 	facturas: (id: number) => dato<FacturaRendicion[]>(apiService.get(`/rendiciones/${id}/facturas`, CARGA)),
+
+	buscarAdmisiones: (id: number, filtros: FiltrosAdmisionesAgregar) =>
+		dato<BusquedaAdmisionesAgregar>(
+			apiService.get(`/rendiciones/${id}/agregar/admisiones`, {
+				timeout: 120000,
+				params: limpio({ ...filtros, soloPendientes: filtros.soloPendientes === false ? 0 : 1 }),
+			}),
+		),
+
+	desgloseAgregar: (id: number, visitas: number[]) =>
+		dato<DesgloseAgregar>(apiService.post(`/rendiciones/${id}/agregar/desglose`, { visitas }, { timeout: 180000 })),
+
+	confirmarAgregar: (id: number, visitas: number[], lineas: LineaAFacturar[]) =>
+		dato<ResultadoAgregar>(apiService.post(`/rendiciones/${id}/agregar`, { visitas, lineas }, { timeout: 180000 })),
 
 	reporteResumen: (id: number, filtros: FiltrosReporteResumen) => {
 		const tipos = (filtros.tipos?.length ? filtros.tipos : ['G', 'H', 'M']).join(',');

@@ -1,0 +1,163 @@
+.pasos {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	margin-bottom: 0.85rem;
+	font-size: 0.8rem;
+	color: #64748b;
+}
+
+.paso {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	font-weight: 600;
+}
+
+.pasoNro {
+	display: inline-grid;
+	place-items: center;
+	width: 1.35rem;
+	height: 1.35rem;
+	border-radius: 999px;
+	background: #e2e8f0;
+	color: #475569;
+	font-size: 0.72rem;
+}
+
+.pasoOn {
+	color: #0f172a;
+}
+
+.pasoOn .pasoNro {
+	background: #2563eb;
+	color: #fff;
+}
+
+.filtros {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 0.75rem 1rem;
+	padding: 0.85rem 1rem;
+	background: #f8fafc;
+	border: 1px solid #e2e8f0;
+	border-radius: 8px;
+	margin-bottom: 0.85rem;
+	align-items: end;
+}
+
+.rango {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+}
+
+.rango input {
+	min-width: 0;
+	flex: 1;
+}
+
+.filtrosAcciones {
+	grid-column: 1 / -1;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.6rem;
+}
+
+.cobertura {
+	font-size: 0.8rem;
+	color: #475569;
+}
+
+.colCheck {
+	width: 2.25rem;
+	text-align: center;
+}
+
+.filaGrupo td {
+	background: #f1f5f9;
+	font-weight: 600;
+	color: #0f172a;
+	border-top: 1px solid #e2e8f0;
+}
+
+.filaDesmarcada td {
+	color: #94a3b8;
+}
+
+.filaError td {
+	background: #fef2f2;
+	color: #991b1b;
+}
+
+.grupoError td {
+	background: #fee2e2;
+	color: #7f1d1d;
+	font-weight: 600;
+}
+
+.inputPct {
+	width: 4.75rem;
+	padding: 0.2rem 0.35rem;
+	border: 1px solid #cbd5e1;
+	border-radius: 6px;
+	font: inherit;
+	font-size: 0.8rem;
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+	background: #fff;
+}
+
+.inputPct:focus {
+	outline: 2px solid #93c5fd;
+	outline-offset: 0;
+	border-color: #2563eb;
+}
+
+.inputPct:disabled {
+	background: #f8fafc;
+	color: #94a3b8;
+}
+
+.pctDefault {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	font-size: 0.8rem;
+	color: #475569;
+}
+
+.revision {
+	margin-top: 1.25rem;
+}
+
+.revisionTitulo {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	color: #b91c1c;
+	font-size: 0.95rem;
+	font-weight: 700;
+	margin: 0 0 0.5rem;
+}
+
+.totalFooter {
+	margin-right: auto;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem 1.1rem;
+	font-size: 0.82rem;
+	color: #475569;
+}
+
+.totalFooter strong {
+	color: #0f172a;
+	font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1100px) {
+	.filtros {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}

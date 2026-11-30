@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FileDown, FileText, Printer, Receipt, Save, Users, Trash2, type LucideIcon } from 'lucide-react';
+import { FileDown, FileText, Printer, Receipt, Save, Users, UserPlus, Trash2, type LucideIcon } from 'lucide-react';
 import ConfirmDialog from '@/app/components/Agenda/ConfirmDialog';
 import Modal from '@/app/components/UI/Modal';
 import { useToast } from '@/app/components/UI/ToastProvider';
@@ -10,6 +10,7 @@ import { mensajeDeError } from '@/app/utils/apiError';
 import { descargarLibroExcel } from '@/app/utils/export/libroExcel';
 import type { CatalogosRendicion, DatosCabeceraRendicion, LineaRendida, RendicionDetalle, VisitaRendida } from '@/app/types/rendiciones';
 import { fmtFecha, fmtMoneda, fmtNumero, fmtPeriodo } from '@/app/components/Facturacion/formato';
+import RendicionAgregarAdmisiones from './RendicionAgregarAdmisiones';
 import RendicionCabeceraForm from './RendicionCabeceraForm';
 import RendicionReporteDetalleModal from './RendicionReporteDetalleModal';
 import RendicionReportePracticaDetalleModal from './RendicionReportePracticaDetalleModal';
@@ -23,7 +24,7 @@ import { ESTADO_LABEL } from './rendicionesFormato';
 import s from '@/app/components/admission/visitDetail/VisitDetail.module.css';
 import c from '@/app/components/Facturacion/Facturacion.module.css';
 
-type SeccionId = 'pacientes' | 'prestaciones' | 'datos' | 'facturas';
+type SeccionId = 'agregar' | 'pacientes' | 'prestaciones' | 'datos' | 'facturas';
 type ReporteId =
 	| 'resumen'
 	| 'detalle'
@@ -33,6 +34,7 @@ type ReporteId =
 	| 'practicaResumen';
 
 const GRUPOS: { id: string; label: string; icono: LucideIcon; secciones: SeccionId[] }[] = [
+	{ id: 'agregar', label: 'Agregar', icono: UserPlus, secciones: ['agregar'] },
 	{ id: 'pacientes', label: 'Gestionar pacientes', icono: Users, secciones: ['pacientes', 'prestaciones'] },
 	{ id: 'rendicion', label: 'Rendición', icono: FileText, secciones: ['datos'] },
 	{ id: 'facturas', label: 'Facturas', icono: Receipt, secciones: ['facturas'] },
@@ -48,6 +50,7 @@ const REPORTES: { id: ReporteId; label: string }[] = [
 ];
 
 const ETIQUETAS: Record<SeccionId, string> = {
+	agregar: 'Agregar admisiones',
 	pacientes: 'Pacientes y prácticas',
 	prestaciones: 'Control de valorización',
 	datos: 'Datos y observaciones',
@@ -60,7 +63,7 @@ const MAX_LINEAS_EXCEL = 20000;
 interface Props {
 	id: number | null;
 	catalogos: CatalogosRendicion | null;
-	permisos: { editar: boolean; eliminar: boolean; exportar: boolean };
+	permisos: { editar: boolean; eliminar: boolean; exportar: boolean; gestionar: boolean };
 	onClose: () => void;
 	/** Algo cambió (datos o baja): el listado tiene que refrescarse. */
 	onCambio: () => void;
@@ -136,6 +139,7 @@ export default function RendicionDetalleModal({ id, catalogos, permisos, onClose
 		[detalle, borrador],
 	);
 	const editable = permisos.editar && detalle?.estado === 'abierta';
+	const puedeAgregar = permisos.gestionar && detalle?.estado === 'abierta';
 
 	const irA = (destino: SeccionId | 'cerrar') => {
 		if (detalle) setBorrador(datosDe(detalle));
@@ -311,7 +315,7 @@ export default function RendicionDetalleModal({ id, catalogos, permisos, onClose
 											<dd className={c.navResumenTotal}>{fmtMoneda(detalle.importes.total)}</dd>
 										</dl>
 									</div>
-									{GRUPOS.map((g) => {
+									{GRUPOS.filter((g) => g.id !== 'agregar' || puedeAgregar).map((g) => {
 										const Icono = g.icono;
 										return (
 											<div key={g.id} className={s.navGroup}>
@@ -448,6 +452,18 @@ export default function RendicionDetalleModal({ id, catalogos, permisos, onClose
 													</p>
 												) : null}
 											</div>
+										) : null}
+
+										{seccion === 'agregar' && puedeAgregar ? (
+											<RendicionAgregarAdmisiones
+												id={detalle.id}
+												cobertura={`${detalle.cliente.valor} · ${detalle.cliente.razonSocial || 'Sin nombre'}`}
+												periodo={detalle.periodo}
+												onAgregado={() => {
+													cargar();
+													onCambio();
+												}}
+											/>
 										) : null}
 
 										{seccion === 'pacientes' ? <SeccionPacientes id={detalle.id} /> : null}
