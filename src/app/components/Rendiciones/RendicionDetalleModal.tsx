@@ -25,7 +25,7 @@ import s from '@/app/components/admission/visitDetail/VisitDetail.module.css';
 import c from '@/app/components/Facturacion/Facturacion.module.css';
 import a from './RendicionAgregar.module.css';
 
-type SeccionId = 'agregar' | 'pacientes' | 'prestaciones' | 'datos' | 'facturas';
+type SeccionId = 'pacientes' | 'prestaciones' | 'datos' | 'facturas';
 type ReporteId =
 	| 'resumen'
 	| 'detalle'
@@ -50,7 +50,6 @@ const REPORTES: { id: ReporteId; label: string }[] = [
 ];
 
 const ETIQUETAS: Record<SeccionId, string> = {
-	agregar: 'Agregar admisiones',
 	pacientes: 'Pacientes y prácticas',
 	prestaciones: 'Control de valorización',
 	datos: 'Datos y observaciones',
@@ -110,6 +109,7 @@ export default function RendicionDetalleModal({ id, catalogos, permisos, onClose
 	const [reporteProfesionalSumario, setReporteProfesionalSumario] = useState(false);
 	const [reportePracticaDetalle, setReportePracticaDetalle] = useState(false);
 	const [reportePracticaResumen, setReportePracticaResumen] = useState(false);
+	const [agregarOpen, setAgregarOpen] = useState(false);
 
 	const cargar = useCallback(async () => {
 		if (!id) return;
@@ -131,6 +131,7 @@ export default function RendicionDetalleModal({ id, catalogos, permisos, onClose
 		setBorrador(null);
 		setSeccion('pacientes');
 		setErrorDatos(null);
+		setAgregarOpen(false);
 		cargar();
 	}, [id, cargar]);
 
@@ -316,14 +317,9 @@ export default function RendicionDetalleModal({ id, catalogos, permisos, onClose
 										</dl>
 									</div>
 									{puedeAgregar ? (
-										<button
-											type='button'
-											className={a.btnAgregar}
-											onClick={() => navegar('agregar')}
-											aria-current={seccion === 'agregar' ? 'page' : undefined}
-										>
+										<button type='button' className={a.btnAgregar} onClick={() => setAgregarOpen(true)}>
 											<UserPlus size={16} aria-hidden />
-											{ETIQUETAS.agregar}
+											Agregar admisiones
 										</button>
 									) : null}
 									{GRUPOS.map((g) => {
@@ -388,7 +384,7 @@ export default function RendicionDetalleModal({ id, catalogos, permisos, onClose
 									<section aria-labelledby='rend-seccion'>
 										<div className={s.sectionHead}>
 											<div>
-												<span className={s.sectionGroup}>{GRUPOS.find((g) => g.secciones.includes(seccion))?.label ?? 'Agregar'}</span>
+												<span className={s.sectionGroup}>{GRUPOS.find((g) => g.secciones.includes(seccion))?.label}</span>
 												<h3 id='rend-seccion' className={s.sectionTitle}>
 													{ETIQUETAS[seccion]}
 												</h3>
@@ -465,18 +461,6 @@ export default function RendicionDetalleModal({ id, catalogos, permisos, onClose
 											</div>
 										) : null}
 
-										{seccion === 'agregar' && puedeAgregar ? (
-											<RendicionAgregarAdmisiones
-												id={detalle.id}
-												cobertura={`${detalle.cliente.valor} · ${detalle.cliente.razonSocial || 'Sin nombre'}`}
-												periodo={detalle.periodo}
-												onAgregado={() => {
-													cargar();
-													onCambio();
-												}}
-											/>
-										) : null}
-
 										{seccion === 'pacientes' ? <SeccionPacientes id={detalle.id} /> : null}
 
 										{seccion === 'prestaciones' ? <SeccionPrestaciones id={detalle.id} catalogos={catalogos} /> : null}
@@ -546,6 +530,25 @@ export default function RendicionDetalleModal({ id, catalogos, permisos, onClose
 					open={reportePracticaResumen}
 					onClose={() => setReportePracticaResumen(false)}
 				/>
+			) : null}
+			{agregarOpen && detalle && puedeAgregar ? (
+				<Modal
+					isOpen
+					onClose={() => setAgregarOpen(false)}
+					title={`Agregar admisiones · Rendición #${detalle.id}`}
+					size='full'
+					priority='high'
+				>
+					<RendicionAgregarAdmisiones
+						id={detalle.id}
+						cobertura={`${detalle.cliente.valor} · ${detalle.cliente.razonSocial || 'Sin nombre'}`}
+						periodo={detalle.periodo}
+						onAgregado={() => {
+							cargar();
+							onCambio();
+						}}
+					/>
+				</Modal>
 			) : null}
 		</>
 	);
