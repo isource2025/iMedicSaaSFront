@@ -16,8 +16,10 @@ import CustomSelect from '@/app/components/Patients/AddPatient/LoadingSelect';
 import AdmissionSearchPdfPreviewModal from '@/app/components/admission/AdmissionSearchPdfPreviewModal';
 import AdmissionOtrasFuncionesMenu from '@/app/components/admission/AdmissionOtrasFuncionesMenu';
 import AdmissionVisitaInformePdfModal from '@/app/components/admission/AdmissionVisitaInformePdfModal';
+import AdjuntosModal from '@/app/components/beds/adjuntos/AdjuntosModal';
 import { CeldaTriage } from '@/app/components/Agenda/AgendaTurnoTablaCeldas';
 import { FileSearch } from 'lucide-react';
+import pacsStyles from '@/app/components/pacs/Pacs.module.css';
 import styles from './search.module.css';
 import sharedStyles from '../tables/tables.module.css';
 import { formatDMY } from '@/app/utils/admissionDatePeriod';
@@ -198,6 +200,8 @@ function AdmissionSearchPageContent() {
   const [sectores, setSectores] = useState<{ Valor: string; Descripcion: string }[]>([]);
   const [loadingSectores, setLoadingSectores] = useState(true);
   const [pdfPreviewOpen, setPdfPreviewOpen] = useState(false);
+  const [adjuntosVisita, setAdjuntosVisita] = useState<number | null>(null);
+  const cerrarAdjuntos = useCallback(() => setAdjuntosVisita(null), []);
   const [informePdf, setInformePdf] = useState<{
     numeroVisita: number;
     kind: InformeVisitaKind;
@@ -957,6 +961,16 @@ function AdmissionSearchPageContent() {
                                   Modificar
                                 </button>
                                 {row.NumeroVisita ? (
+                                  <button
+                                    type="button"
+                                    className={pacsStyles.imagesBtn}
+                                    title="Ver adjuntos y estudios del tomógrafo (PACS)"
+                                    onClick={() => setAdjuntosVisita(Number(row.NumeroVisita))}
+                                  >
+                                    Imágenes
+                                  </button>
+                                ) : null}
+                                {row.NumeroVisita ? (
                                   <AdmissionOtrasFuncionesMenu
                                     numeroVisita={Number(row.NumeroVisita)}
                                     onSelect={abrirInformeVisita}
@@ -1030,6 +1044,16 @@ function AdmissionSearchPageContent() {
                         >
                           Modificar
                         </button>
+                        {row.NumeroVisita ? (
+                          <button
+                            type="button"
+                            className={pacsStyles.imagesBtn}
+                            title="Ver adjuntos y estudios del tomógrafo (PACS)"
+                            onClick={() => setAdjuntosVisita(Number(row.NumeroVisita))}
+                          >
+                            Imágenes
+                          </button>
+                        ) : null}
                         {row.NumeroVisita ? (
                           <AdmissionOtrasFuncionesMenu
                             numeroVisita={Number(row.NumeroVisita)}
@@ -1153,6 +1177,14 @@ function AdmissionSearchPageContent() {
         rowsActuales={rows}
         total={total}
       />
+
+      {adjuntosVisita != null ? (
+        <AdjuntosModal
+          numeroVisita={adjuntosVisita}
+          isOpen
+          onClose={cerrarAdjuntos}
+        />
+      ) : null}
 
       <AdmissionVisitaInformePdfModal
         isOpen={informePdf != null}
