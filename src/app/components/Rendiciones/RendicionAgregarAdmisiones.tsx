@@ -291,85 +291,86 @@ export default function RendicionAgregarAdmisiones({ id, cobertura, periodo, onA
 		const mes = rangoDelMes(periodo);
 		const nElegidas = filasBusqueda.filter((v) => elegidas.has(v.numeroVisita)).length;
 		return (
-			<div>
-				{Pasos}
-				<form
-					className={a.filtros}
-					onSubmit={(e) => {
-						e.preventDefault();
-						buscar();
-					}}
-				>
-					<label className={c.campo}>
-						<span className={c.campoLabel}>N° de admisión</span>
-						<input className={c.input} inputMode='numeric' value={filtros.visita} onChange={set('visita')} />
-					</label>
-					<label className={c.campo}>
-						<span className={c.campoLabel}>ID paciente</span>
-						<input className={c.input} inputMode='numeric' value={filtros.paciente} onChange={set('paciente')} />
-					</label>
-					<label className={c.campo}>
-						<span className={c.campoLabel}>N° documento</span>
-						<input className={c.input} inputMode='numeric' value={filtros.documento} onChange={set('documento')} />
-					</label>
-					<label className={c.campo}>
-						<span className={c.campoLabel}>N° legajo ART</span>
-						<input className={c.input} value={filtros.legajoArt} onChange={set('legajoArt')} />
-					</label>
-					<label className={c.campo} style={{ gridColumn: 'span 2' }}>
-						<span className={c.campoLabel}>Nombre del paciente</span>
-						<input className={c.input} value={filtros.nombre} onChange={set('nombre')} placeholder='Apellido y/o nombre' />
-					</label>
-					<div className={c.campo}>
-						<span className={c.campoLabel}>Fecha de ingreso</span>
-						<div className={a.rango}>
-							<input type='date' className={c.input} value={filtros.ingresoDesde} onChange={set('ingresoDesde')} aria-label='Ingreso desde' />
-							<input type='date' className={c.input} value={filtros.ingresoHasta} onChange={set('ingresoHasta')} aria-label='Ingreso hasta' />
+			<div className={a.panel}>
+				<div className={a.cabecera}>
+					{Pasos}
+					<form
+						className={a.filtros}
+						onSubmit={(e) => {
+							e.preventDefault();
+							buscar();
+						}}
+					>
+						<label className={c.campo}>
+							<span className={c.campoLabel}>N° de admisión</span>
+							<input className={c.input} inputMode='numeric' value={filtros.visita} onChange={set('visita')} />
+						</label>
+						<label className={c.campo}>
+							<span className={c.campoLabel}>ID paciente</span>
+							<input className={c.input} inputMode='numeric' value={filtros.paciente} onChange={set('paciente')} />
+						</label>
+						<label className={c.campo}>
+							<span className={c.campoLabel}>N° documento</span>
+							<input className={c.input} inputMode='numeric' value={filtros.documento} onChange={set('documento')} />
+						</label>
+						<label className={c.campo}>
+							<span className={c.campoLabel}>N° legajo ART</span>
+							<input className={c.input} value={filtros.legajoArt} onChange={set('legajoArt')} />
+						</label>
+						<label className={c.campo} style={{ gridColumn: 'span 2' }}>
+							<span className={c.campoLabel}>Nombre del paciente</span>
+							<input className={c.input} value={filtros.nombre} onChange={set('nombre')} placeholder='Apellido y/o nombre' />
+						</label>
+						<div className={c.campo}>
+							<span className={c.campoLabel}>Fecha de ingreso</span>
+							<div className={a.rango}>
+								<input type='date' className={c.input} value={filtros.ingresoDesde} onChange={set('ingresoDesde')} aria-label='Ingreso desde' />
+								<input type='date' className={c.input} value={filtros.ingresoHasta} onChange={set('ingresoHasta')} aria-label='Ingreso hasta' />
+							</div>
 						</div>
-					</div>
-					<div className={c.campo}>
-						<span className={c.campoLabel}>Fecha de egreso</span>
-						<div className={a.rango}>
-							<input type='date' className={c.input} value={filtros.egresoDesde} onChange={set('egresoDesde')} aria-label='Egreso desde' />
-							<input type='date' className={c.input} value={filtros.egresoHasta} onChange={set('egresoHasta')} aria-label='Egreso hasta' />
+						<div className={c.campo}>
+							<span className={c.campoLabel}>Fecha de egreso</span>
+							<div className={a.rango}>
+								<input type='date' className={c.input} value={filtros.egresoDesde} onChange={set('egresoDesde')} aria-label='Egreso desde' />
+								<input type='date' className={c.input} value={filtros.egresoHasta} onChange={set('egresoHasta')} aria-label='Egreso hasta' />
+							</div>
 						</div>
-					</div>
-					<div className={a.filtrosAcciones}>
-						<span className={a.cobertura}>
-							Cobertura: <strong>{cobertura}</strong>
-						</span>
-						<div className={c.accionesDerecha}>
-							{mes ? (
-								<button
-									type='button'
-									className={c.btnGhost}
-									onClick={() => {
-										const f = { ...FILTROS_VACIOS, ingresoDesde: mes[0], ingresoHasta: mes[1] };
-										setFiltros(f);
-										buscar(f);
-									}}
-								>
-									<CalendarRange size={15} aria-hidden />
-									Todo el mes de la rendición
+						<div className={a.filtrosAcciones}>
+							<span className={a.cobertura}>
+								Cobertura: <strong>{cobertura}</strong>
+							</span>
+							<div className={c.accionesDerecha}>
+								{mes ? (
+									<button
+										type='button'
+										className={c.btnGhost}
+										onClick={() => {
+											const f = { ...FILTROS_VACIOS, ingresoDesde: mes[0], ingresoHasta: mes[1] };
+											setFiltros(f);
+											buscar(f);
+										}}
+									>
+										<CalendarRange size={15} aria-hidden />
+										Todo el mes de la rendición
+									</button>
+								) : null}
+								<button type='button' className={c.btnGhost} onClick={() => setFiltros(FILTROS_VACIOS)}>
+									Limpiar
 								</button>
-							) : null}
-							<button type='button' className={c.btnGhost} onClick={() => setFiltros(FILTROS_VACIOS)}>
-								Limpiar
-							</button>
-							<button type='submit' className={c.btnPrimary} disabled={buscando}>
-								<Search size={15} aria-hidden />
-								{buscando ? 'Buscando…' : 'Buscar'}
-							</button>
+								<button type='submit' className={c.btnPrimary} disabled={buscando}>
+									<Search size={15} aria-hidden />
+									{buscando ? 'Buscando…' : 'Buscar'}
+								</button>
+							</div>
 						</div>
-					</div>
-				</form>
-
-				{errorBusqueda ? <p className={c.error}>{errorBusqueda}</p> : null}
-				{busqueda?.recortado ? (
-					<p className={c.warning}>
-						Se muestran las primeras {fmtNumero(busqueda.max)} admisiones. Acotá los filtros para ver el resto.
-					</p>
-				) : null}
+					</form>
+					{errorBusqueda ? <p className={c.error}>{errorBusqueda}</p> : null}
+					{busqueda?.recortado ? (
+						<p className={c.warning}>
+							Se muestran las primeras {fmtNumero(busqueda.max)} admisiones. Acotá los filtros para ver el resto.
+						</p>
+					) : null}
+				</div>
 
 				{!busqueda ? (
 					<p className={s.empty}>Elegí los filtros y buscá. Por ejemplo, todo el mes de la rendición para esta cobertura.</p>
@@ -377,7 +378,7 @@ export default function RendicionAgregarAdmisiones({ id, cobertura, periodo, onA
 					<p className={s.empty}>No hay admisiones con prestaciones sin facturar para estos filtros.</p>
 				) : (
 					<>
-						<div className={c.grillaWrap} style={{ opacity: buscando ? 0.6 : 1 }}>
+						<div className={`${c.grillaWrap} ${a.grillaFlex}`} style={{ opacity: buscando ? 0.6 : 1 }}>
 							<table className={c.grilla}>
 								<thead>
 									<tr>
@@ -433,7 +434,7 @@ export default function RendicionAgregarAdmisiones({ id, cobertura, periodo, onA
 								</tbody>
 							</table>
 						</div>
-						<div className={c.footer}>
+						<div className={a.footerBar}>
 							<span className={a.totalFooter}>
 								<span>
 									<strong>{fmtNumero(nElegidas)}</strong> de {fmtNumero(filasBusqueda.length)} admisiones marcadas
@@ -454,186 +455,189 @@ export default function RendicionAgregarAdmisiones({ id, cobertura, periodo, onA
 	const paciente = (n: number) => lineas.find((l) => l.numeroVisita === n)?.paciente;
 
 	return (
-		<div>
-			{Pasos}
-			<div className={a.filtrosTipo} role='group' aria-label='Filtrar por tipo'>
-				{FILTROS_TIPO.map((f) => (
-					<button
-						key={f.id}
-						type='button'
-						className={`${a.filtroTipo} ${filtroTipo === f.id ? a.filtroTipoOn : ''}`}
-						onClick={() => setFiltroTipo(f.id)}
-						aria-pressed={filtroTipo === f.id}
-					>
-						<span className={a.filtroTipoLabel}>{f.label}</span>
-						<span className={a.filtroTipoMeta}>
-							{fmtNumero(conteoTipo[f.id])} · {fmtMoneda(resumen[f.id].importe)} marcados
-						</span>
+		<div className={a.panel}>
+			<div className={a.cabecera}>
+				{Pasos}
+				<div className={a.filtrosTipo} role='group' aria-label='Filtrar por tipo'>
+					{FILTROS_TIPO.map((f) => (
+						<button
+							key={f.id}
+							type='button'
+							className={`${a.filtroTipo} ${filtroTipo === f.id ? a.filtroTipoOn : ''}`}
+							onClick={() => setFiltroTipo(f.id)}
+							aria-pressed={filtroTipo === f.id}
+						>
+							<span className={a.filtroTipoLabel}>{f.label}</span>
+							<span className={a.filtroTipoMeta}>
+								{fmtNumero(conteoTipo[f.id])} · {fmtMoneda(resumen[f.id].importe)} marcados
+							</span>
+						</button>
+					))}
+				</div>
+				<div className={c.accionesGrilla} style={{ marginBottom: 0 }}>
+					<button type='button' className={c.btnGhost} onClick={() => marcar(visibles.map((l) => l.clave), true)}>
+						<Check size={15} aria-hidden />
+						Todos
 					</button>
-				))}
-			</div>
-
-			<div className={c.accionesGrilla}>
-				<button type='button' className={c.btnGhost} onClick={() => marcar(visibles.map((l) => l.clave), true)}>
-					<Check size={15} aria-hidden />
-					Todos
-				</button>
-				<button type='button' className={c.btnGhost} onClick={() => marcar(visibles.map((l) => l.clave), false)}>
-					Ninguno
-				</button>
-				<span className={c.subtexto}>
-					{fmtNumero(visiblesMarcadas)} de {fmtNumero(visibles.length)}{' '}
-					{filtroTipo === 'todos' ? 'prestaciones' : FILTROS_TIPO.find((f) => f.id === filtroTipo)?.label.toLowerCase()} marcadas
-				</span>
-				<div className={c.accionesDerecha}>
-					<label className={a.pctDefault}>
-						% por defecto
-						<input
-							className={a.inputPct}
-							inputMode='decimal'
-							value={pctDefault}
-							onChange={(e) => setPctDefault(e.target.value)}
-						/>
-					</label>
-					<button type='button' className={c.btnGhost} onClick={aplicarPctDefault} disabled={!visibles.length}>
-						Aplicar a {filtroTipo === 'todos' ? 'todas' : 'las filtradas'}
+					<button type='button' className={c.btnGhost} onClick={() => marcar(visibles.map((l) => l.clave), false)}>
+						Ninguno
 					</button>
+					<span className={c.subtexto}>
+						{fmtNumero(visiblesMarcadas)} de {fmtNumero(visibles.length)}{' '}
+						{filtroTipo === 'todos' ? 'prestaciones' : FILTROS_TIPO.find((f) => f.id === filtroTipo)?.label.toLowerCase()} marcadas
+					</span>
+					<div className={c.accionesDerecha}>
+						<label className={a.pctDefault}>
+							% por defecto
+							<input
+								className={a.inputPct}
+								inputMode='decimal'
+								value={pctDefault}
+								onChange={(e) => setPctDefault(e.target.value)}
+							/>
+						</label>
+						<button type='button' className={c.btnGhost} onClick={aplicarPctDefault} disabled={!visibles.length}>
+							Aplicar a {filtroTipo === 'todos' ? 'todas' : 'las filtradas'}
+						</button>
+					</div>
 				</div>
 			</div>
 
-			{visibles.length === 0 ? (
-				<p className={s.empty}>
-					{validas.length ? 'No hay prestaciones de este tipo.' : 'Ninguna prestación pendiente se pudo valorizar.'}
-				</p>
-			) : (
-				<div className={c.grillaWrap}>
-					<table className={c.grilla}>
-						<thead>
-							<tr>
-								<th className={a.colCheck} />
-								<th>Rubro</th>
-								<th>Mód.</th>
-								<th className={c.num}>Código</th>
-								<th>Descripción</th>
-								<th>Fecha</th>
-								<th className={c.num}>Cant.</th>
-								<th className={c.num}>Valorizado</th>
-								<th className={c.num}>% a facturar</th>
-								<th className={c.num}>Importe</th>
-								<th>Autorización</th>
-							</tr>
-						</thead>
-						<tbody>
-							{grupos.map(([nro, ls]) => {
-								const n = ls.filter((l) => marcadas.has(l.clave)).length;
-								return (
-									<Fragment key={nro}>
-										<tr className={a.filaGrupo}>
-											<td className={a.colCheck}>
-												<Casilla
-													marcada={n === ls.length}
-													parcial={n > 0}
-													label={`Marcar admisión ${nro}`}
-													onChange={(v) => marcar(ls.map((l) => l.clave), v)}
-												/>
-											</td>
-											<td colSpan={10}>
-												Admisión {nro}
-												{paciente(nro) ? ` · ${paciente(nro)}` : ''}
-												<span className={c.subtexto}> · {fmtNumero(n)} de {fmtNumero(ls.length)} marcadas</span>
-											</td>
-										</tr>
-										{ls.map((l) => {
-											const on = marcadas.has(l.clave);
-											const pct = pctDe(l);
-											const valido = pctValido(pct);
-											return (
-												<tr key={l.clave} className={on ? undefined : a.filaDesmarcada}>
-													<td className={a.colCheck}>
-														<Casilla marcada={on} label={`Facturar ${descripcion(l)}`} onChange={(v) => marcar([l.clave], v)} />
-													</td>
-													<td title={l.tipo.descripcion}>{RUBRO[l.tipo.valor]}</td>
-													<td title={l.modulo.descripcion}>{l.modulo.valor}</td>
-													<td className={c.num}>{l.practica.codigo}</td>
-													<td title={descripcion(l)}>{descripcion(l)}</td>
-													<td>{fmtFecha(l.fecha) || '—'}</td>
-													<td className={c.num}>{fmtNumero(l.cantidad)}</td>
-													<td className={`${c.num} ${l.valorUnitario ? '' : c.numMuted}`}>{fmtMoneda(l.valorUnitario)}</td>
-													<td className={c.num}>
-														<input
-															className={a.inputPct}
-															inputMode='decimal'
-															value={porcentajes[l.clave] ?? '100'}
-															disabled={!on}
-															aria-invalid={on && !valido}
-															style={on && !valido ? { borderColor: '#dc2626' } : undefined}
-															aria-label={`Porcentaje a facturar de ${descripcion(l)}`}
-															onChange={(e) => setPorcentajes((p) => ({ ...p, [l.clave]: e.target.value }))}
-														/>
-													</td>
-													<td className={c.num}>
-														<strong>{on && valido ? fmtMoneda(importe(l, pct)) : '—'}</strong>
-													</td>
-													<td>{l.autorizacion?.descripcion || '—'}</td>
-												</tr>
-											);
-										})}
-									</Fragment>
-								);
-							})}
-						</tbody>
-					</table>
-				</div>
-			)}
-
-			{conError.length ? (
-				<div className={a.revision}>
-					<h4 className={a.revisionTitulo}>
-						<AlertTriangle size={16} aria-hidden />
-						Para revisar · {fmtNumero(conError.length)} prestaciones sin valorizar
-					</h4>
-					<p className={c.subtexto} style={{ marginBottom: '0.5rem' }}>
-						No se pueden facturar hasta corregir el convenio o el catálogo. Quedan pendientes para una próxima rendición.
+			<div className={a.cuerpo}>
+				{visibles.length === 0 ? (
+					<p className={s.empty}>
+						{validas.length ? 'No hay prestaciones de este tipo.' : 'Ninguna prestación pendiente se pudo valorizar.'}
 					</p>
-					<div className={c.grillaWrap} style={{ maxHeight: '32vh' }}>
+				) : (
+					<div className={`${c.grillaWrap} ${a.grillaLibre}`}>
 						<table className={c.grilla}>
 							<thead>
 								<tr>
+									<th className={a.colCheck} />
 									<th>Rubro</th>
-									<th className={c.num}>N° Adm.</th>
-									<th>Paciente</th>
+									<th>Mód.</th>
 									<th className={c.num}>Código</th>
 									<th>Descripción</th>
 									<th>Fecha</th>
+									<th className={c.num}>Cant.</th>
+									<th className={c.num}>Valorizado</th>
+									<th className={c.num}>% a facturar</th>
+									<th className={c.num}>Importe</th>
+									<th>Autorización</th>
 								</tr>
 							</thead>
 							<tbody>
-								{gruposError.map(([mensaje, ls]) => (
-									<Fragment key={mensaje}>
-										<tr className={a.grupoError}>
-											<td colSpan={6}>
-												{mensaje} · {fmtNumero(ls.length)}
-											</td>
-										</tr>
-										{ls.map((l) => (
-											<tr key={l.clave} className={a.filaError}>
-												<td title={l.tipo.descripcion}>{RUBRO[l.tipo.valor]}</td>
-												<td className={c.num}>{l.numeroVisita}</td>
-												<td>{l.paciente || '—'}</td>
-												<td className={c.num}>{l.practica.codigo}</td>
-												<td>{descripcion(l)}</td>
-												<td>{fmtFecha(l.fecha) || '—'}</td>
+								{grupos.map(([nro, ls]) => {
+									const n = ls.filter((l) => marcadas.has(l.clave)).length;
+									return (
+										<Fragment key={nro}>
+											<tr className={a.filaGrupo}>
+												<td className={a.colCheck}>
+													<Casilla
+														marcada={n === ls.length}
+														parcial={n > 0}
+														label={`Marcar admisión ${nro}`}
+														onChange={(v) => marcar(ls.map((l) => l.clave), v)}
+													/>
+												</td>
+												<td colSpan={10}>
+													Admisión {nro}
+													{paciente(nro) ? ` · ${paciente(nro)}` : ''}
+													<span className={c.subtexto}> · {fmtNumero(n)} de {fmtNumero(ls.length)} marcadas</span>
+												</td>
 											</tr>
-										))}
-									</Fragment>
-								))}
+											{ls.map((l) => {
+												const on = marcadas.has(l.clave);
+												const pct = pctDe(l);
+												const valido = pctValido(pct);
+												return (
+													<tr key={l.clave} className={on ? undefined : a.filaDesmarcada}>
+														<td className={a.colCheck}>
+															<Casilla marcada={on} label={`Facturar ${descripcion(l)}`} onChange={(v) => marcar([l.clave], v)} />
+														</td>
+														<td title={l.tipo.descripcion}>{RUBRO[l.tipo.valor]}</td>
+														<td title={l.modulo.descripcion}>{l.modulo.valor}</td>
+														<td className={c.num}>{l.practica.codigo}</td>
+														<td title={descripcion(l)}>{descripcion(l)}</td>
+														<td>{fmtFecha(l.fecha) || '—'}</td>
+														<td className={c.num}>{fmtNumero(l.cantidad)}</td>
+														<td className={`${c.num} ${l.valorUnitario ? '' : c.numMuted}`}>{fmtMoneda(l.valorUnitario)}</td>
+														<td className={c.num}>
+															<input
+																className={a.inputPct}
+																inputMode='decimal'
+																value={porcentajes[l.clave] ?? '100'}
+																disabled={!on}
+																aria-invalid={on && !valido}
+																style={on && !valido ? { borderColor: '#dc2626' } : undefined}
+																aria-label={`Porcentaje a facturar de ${descripcion(l)}`}
+																onChange={(e) => setPorcentajes((p) => ({ ...p, [l.clave]: e.target.value }))}
+															/>
+														</td>
+														<td className={c.num}>
+															<strong>{on && valido ? fmtMoneda(importe(l, pct)) : '—'}</strong>
+														</td>
+														<td>{l.autorizacion?.descripcion || '—'}</td>
+													</tr>
+												);
+											})}
+										</Fragment>
+									);
+								})}
 							</tbody>
 						</table>
 					</div>
-				</div>
-			) : null}
+				)}
 
-			<div className={c.footer} style={{ marginTop: '0.85rem' }}>
+				{conError.length ? (
+					<div className={a.revision}>
+						<h4 className={a.revisionTitulo}>
+							<AlertTriangle size={16} aria-hidden />
+							Para revisar · {fmtNumero(conError.length)} prestaciones sin valorizar
+						</h4>
+						<p className={c.subtexto} style={{ marginBottom: '0.5rem' }}>
+							No se pueden facturar hasta corregir el convenio o el catálogo. Quedan pendientes para una próxima rendición.
+						</p>
+						<div className={c.grillaWrap} style={{ maxHeight: '12rem' }}>
+							<table className={c.grilla}>
+								<thead>
+									<tr>
+										<th>Rubro</th>
+										<th className={c.num}>N° Adm.</th>
+										<th>Paciente</th>
+										<th className={c.num}>Código</th>
+										<th>Descripción</th>
+										<th>Fecha</th>
+									</tr>
+								</thead>
+								<tbody>
+									{gruposError.map(([mensaje, ls]) => (
+										<Fragment key={mensaje}>
+											<tr className={a.grupoError}>
+												<td colSpan={6}>
+													{mensaje} · {fmtNumero(ls.length)}
+												</td>
+											</tr>
+											{ls.map((l) => (
+												<tr key={l.clave} className={a.filaError}>
+													<td title={l.tipo.descripcion}>{RUBRO[l.tipo.valor]}</td>
+													<td className={c.num}>{l.numeroVisita}</td>
+													<td>{l.paciente || '—'}</td>
+													<td className={c.num}>{l.practica.codigo}</td>
+													<td>{descripcion(l)}</td>
+													<td>{fmtFecha(l.fecha) || '—'}</td>
+												</tr>
+											))}
+										</Fragment>
+									))}
+								</tbody>
+							</table>
+						</div>
+					</div>
+				) : null}
+			</div>
+
+			<div className={a.footerBar}>
 				<span className={a.totalFooter}>
 					<span>
 						A facturar: <strong>{fmtMoneda(resumen.todos.importe)}</strong> ({fmtNumero(resumen.todos.n)} prestaciones)

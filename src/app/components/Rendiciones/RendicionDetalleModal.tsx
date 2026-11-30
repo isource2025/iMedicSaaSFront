@@ -240,7 +240,7 @@ export default function RendicionDetalleModal({ id, catalogos, permisos, onClose
 	return (
 		<>
 			<Modal isOpen={id !== null} onClose={pedirCierre} title={id ? `Rendición #${id}` : 'Rendición'} size='full'>
-				<div className={c.modalBody} style={{ flex: 1, minHeight: 0 }}>
+				<div className={c.modalBody} style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
 					{cargando && !detalle ? (
 						<div className={s.stateBox} role='status'>
 							<span className={s.spinner} aria-hidden />
@@ -384,8 +384,11 @@ export default function RendicionDetalleModal({ id, catalogos, permisos, onClose
 									) : null}
 								</nav>
 
-								<div className={s.main}>
-									<section aria-labelledby='rend-seccion'>
+								<div className={`${s.main} ${seccion === 'agregar' ? a.mainAgregar : ''}`}>
+									<section
+										aria-labelledby='rend-seccion'
+										className={seccion === 'agregar' ? a.seccionAgregar : undefined}
+									>
 										<div className={s.sectionHead}>
 											<div>
 												<span className={s.sectionGroup}>
