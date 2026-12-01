@@ -8,6 +8,8 @@ import { pantallaActual } from '@/app/utils/pantallaActual';
 import { EVENTO_ERROR_RED } from '@/app/components/Asistente/erroresRecientes';
 import { rastroActual } from '@/app/utils/rastroCliente';
 
+const STREAMS = /\/notificaciones\/stream|\/events(\/|$)/;
+
 export type ErrorCliente = {
 	tipo: 'js' | 'pantalla' | 'red';
 	mensaje: string;
@@ -65,6 +67,8 @@ export function escucharErroresGlobales(): () => void {
 	};
 	const alRed = (ev: Event) => {
 		const d = (ev as CustomEvent).detail || {};
+		// Los streams (SSE) se cortan y reconectan solos; sin red en la PC no hay nada que arreglar en iMedic.
+		if (STREAMS.test(String(d.path || '')) || navigator.onLine === false) return;
 		reportarErrorCliente({ tipo: 'red', metodo: d.metodo, ruta: d.path, status: 0, mensaje: d.mensaje || 'Sin respuesta del servidor' });
 	};
 	window.addEventListener('error', alError);

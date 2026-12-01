@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { botConversacionService } from '@/app/services/botConversacionService';
+import { getIdEmpresaFromToken } from '@/app/utils/jwtSession';
 
 export const INBOX_UNREAD_EVENT = 'imedic:inbox-unread-changed';
 
-export function useWhatsAppInboxUnread(enabled = true) {
+export function useWhatsAppInboxUnread(habilitado = true) {
 	const [count, setCount] = useState(0);
+	const enabled = habilitado && getIdEmpresaFromToken() != null;
 
 	const refresh = useCallback(async () => {
 		if (!enabled) {

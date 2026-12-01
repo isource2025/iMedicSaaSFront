@@ -220,7 +220,10 @@ function currentUser(): { userId: number; userKey: string } | null {
 		const raw = localStorage.getItem('user');
 		const userId = valorPersonalFromUser(raw ? (JSON.parse(raw) as Record<string, unknown>) : null);
 		if (!userId) return null;
-		return { userId, userKey: `${getIdEmpresaFromToken() ?? 0}:${userId}` };
+		// Sin empresa activa (super admin en su panel) todos estos endpoints responden 400.
+		const idEmpresa = getIdEmpresaFromToken();
+		if (!idEmpresa) return null;
+		return { userId, userKey: `${idEmpresa}:${userId}` };
 	} catch {
 		return null;
 	}

@@ -57,6 +57,16 @@ describe('reporteErrores', () => {
 		expect(eventos[0]).toMatchObject({ tipo: 'red', metodo: 'post', ruta: '/api/evoluciones/:id', status: 0 });
 	});
 
+	it('el stream de notificaciones cortado y la PC sin red no se reportan', () => {
+		registrarErrorApi({ metodo: 'get', url: 'https://api.x/api/notificaciones/stream', mensaje: 'Sin respuesta (5)' });
+		registrarErrorApi({ metodo: 'get', url: 'https://api.x/api/turnero/display/abc/events', mensaje: 'Sin respuesta (6)' });
+		const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+		registrarErrorApi({ metodo: 'get', url: 'https://api.x/api/beds', mensaje: 'Network Error (7)' });
+		online.mockRestore();
+		vi.advanceTimersByTime(2500);
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
+
 	it('las promesas rechazadas por axios no se duplican como error de JavaScript', () => {
 		const ev = new Event('unhandledrejection') as PromiseRejectionEvent;
 		Object.defineProperty(ev, 'reason', { value: { isAxiosError: true, message: 'Request failed (4)' } });
