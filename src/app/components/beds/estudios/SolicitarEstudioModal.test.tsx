@@ -51,8 +51,8 @@ vi.mock("@/app/services/solicitudesEstudiosService", () => ({
     },
 }));
 vi.mock("@/app/components/Patients/AddPatient/LoadingSelect", () => ({
-    default: ({ name, value, onChange, options }: any) => (
-        <select aria-label={name} value={value} onChange={(e) => onChange(e.target.value)}>
+    default: ({ name, value, onChange, options, disabled }: any) => (
+        <select aria-label={name} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
             <option value="">--</option>
             {options.map((o: any) => (
                 <option key={o.value} value={o.value}>
@@ -144,14 +144,15 @@ describe("SolicitarEstudioModal · servicio destino según la práctica", () => 
         });
     });
 
-    it("una elección manual posterior del servicio se respeta", async () => {
+    it("no permite elegir un servicio incompatible con la práctica cargada", async () => {
         const user = userEvent.setup();
         renderModal();
         await elegirPractica(user, "biop", "BIOPSIA");
         await waitFor(() => expect(servicioActual()).toBe("ANAT"));
 
         await user.selectOptions(screen.getByLabelText("servicioDestino"), "LAB");
-        expect(servicioActual()).toBe("LAB");
+        expect(servicioActual()).toBe("ANAT");
+        expect(await screen.findByText(/no corresponde a ese servicio/i)).toBeInTheDocument();
     });
 
     it("editando un pedido: conserva su servicio y lo recalcula si cambia la práctica", async () => {
@@ -198,6 +199,17 @@ describe("SolicitarEstudioModal · varias prácticas del mismo servicio", () => 
         expect(repetida).toHaveAttribute("aria-disabled", "true");
         expect(repetida).toHaveTextContent("Ya agregado");
         expect(vi.mocked(solicitudesEstudiosService.buscarTipos).mock.calls.at(-1)?.[2]).toBe("RAYOS");
+    });
+
+    it("con varias prácticas el servicio destino queda bloqueado", async () => {
+        const user = userEvent.setup();
+        renderModal();
+        await elegirPractica(user, "radio", "RADIOGRAFIA DE TORAX");
+        await waitFor(() => expect(servicioActual()).toBe("RAYOS"));
+        await agregarOtro(user, "craneo");
+        await user.click(await screen.findByRole("button", { name: /RADIOGRAFIA DE CRANEO/ }));
+
+        expect(screen.getByLabelText("servicioDestino")).toBeDisabled();
     });
 
     it("agregar más prácticas no cambia el servicio elegido", async () => {

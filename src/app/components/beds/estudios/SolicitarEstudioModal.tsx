@@ -8,6 +8,7 @@ import { useSectoresReceptor } from '@/app/hooks/useSectoresReceptor';
 import {
 	resolveReceptorPorTipo,
 	resolveServicioDestinoEnLista,
+	servicioAceptaPractica,
 } from '@/app/utils/resolveSectorReceptor';
 import CustomSelect from '@/app/components/Patients/AddPatient/LoadingSelect';
 import styles from '../shared/PedidoDetalleModal.module.css';
@@ -128,7 +129,10 @@ export default function SolicitarEstudioModal({
 		!bloqueado && (editando ? seleccion.length === 0 : seleccion.length < MAX_ESTUDIOS);
 	// Con una práctica ya cargada y su servicio definido, solo se ofrecen las prácticas que
 	// realiza ese servicio (sus prefijos de práctica). En un pedido agrupado el servicio es fijo.
-	const servicioFiltro = seleccion.length > 0 || agrupado ? idServicioDestino.trim() : '';
+	const servicioFiltro =
+		seleccion.length > 0 || agrupado
+			? idServicioDestino.trim() || resolveReceptorPorTipo(tipoElegido, servicios)
+			: '';
 
 	useEffect(() => {
 		const t = term.trim();
@@ -207,6 +211,8 @@ export default function SolicitarEstudioModal({
 		setSeleccion((prev) => prev.filter((s) => s.idPractica !== t.idPractica));
 	};
 
+	const servicioSel = servicios.find((s) => s.valor === idServicioDestino.trim());
+
 	const submit = async () => {
 		if (seleccion.length === 0) {
 			setError('Seleccione un tipo de estudio');
@@ -215,6 +221,20 @@ export default function SolicitarEstudioModal({
 		if (!idServicioDestino.trim()) {
 			setError('Seleccione el servicio destino');
 			return;
+		}
+		if (seleccion.length > 1 && servicioSel?.prefijos?.length) {
+			const fuera = seleccion.filter((t) => !servicioAceptaPractica(servicioSel, t.idPractica));
+			if (fuera.length) {
+				const nombres = fuera
+					.slice(0, 3)
+					.map((t) => t.descripcion || t.idPractica)
+					.join(', ');
+				const etiqueta = servicioSel.descripcion || idServicioDestino;
+				setError(
+					`Los estudios deben corresponder al servicio destino (${etiqueta}). No corresponden: ${nombres}`,
+				);
+				return;
+			}
 		}
 		setSubmitting(true);
 		setError(null);
@@ -363,7 +383,6 @@ export default function SolicitarEstudioModal({
 							label=""
 							name="servicioDestino"
 							isLoading={loadingServicios}
-							disabled={bloqueado}
 							value={idServicioDestino}
 							onChange={(val) => {
 								const v = String(val);
@@ -371,14 +390,35 @@ export default function SolicitarEstudioModal({
 									setError(MENSAJE_SERVICIO_AGRUPADO);
 									return;
 								}
+								const destino = servicios.find((s) => String(s.valor) === v);
+								const incompatibles = seleccion.filter(
+									(t) => !servicioAceptaPractica(destino, t.idPractica),
+								);
+								if (incompatibles.length && destino?.prefijos?.length) {
+									const nombres = incompatibles
+										.slice(0, 2)
+										.map((t) => t.descripcion || t.idPractica)
+										.join(', ');
+									setError(
+										`No se puede enviar a ${destino.descripcion || v}: ${nombres} no corresponde a ese servicio.`,
+									);
+									return;
+								}
+								setError(null);
 								setIdServicioDestino(v);
 							}}
+							disabled={bloqueado || (seleccion.length > 1 && !agrupado && !editando)}
 							options={opcionesServicio}
 						/>
 						{agrupado && !bloqueado ? (
 							<div className={formStyles.hint}>
 								Pedido agrupado: el servicio no se puede cambiar. Para pedirla a otro servicio,
 								eliminá la práctica y hacé un pedido nuevo.
+							</div>
+						) : null}
+						{!editando && seleccion.length > 1 && !bloqueado ? (
+							<div className={formStyles.hint}>
+								Pedido con varias prácticas: el servicio lo definió la primera y no se puede cambiar.
 							</div>
 						) : null}
 						{!loadingServicios && servicios.length === 0 ? (

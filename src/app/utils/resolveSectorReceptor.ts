@@ -93,6 +93,25 @@ export function sectorCoincideServicio(
 	return needle.length >= 4 && blob.includes(needle);
 }
 
+/** Capítulo del nomenclador (IdPractica / 10000), igual que en el backend. */
+export function capituloDe(codPractica: number | string | null | undefined): number {
+	const n = Math.trunc(Number(codPractica));
+	if (!Number.isFinite(n) || n < 10000) return 0;
+	return Math.floor(n / 10000);
+}
+
+/** Si el servicio tiene prefijos configurados, la práctica debe pertenecer a uno de esos capítulos. */
+export function servicioAceptaPractica(
+	servicio: ReceptorLike | null | undefined,
+	idPractica: number | string | null | undefined,
+): boolean {
+	const prefs = servicio?.prefijos;
+	if (!prefs?.length) return true;
+	const cap = capituloDe(idPractica);
+	if (!cap) return false;
+	return prefs.some((p) => Number(p) === cap);
+}
+
 /** Auto-destino: descripción del tipo o PrefijosPractica del servicio. */
 export function resolveReceptorPorTipo(
 	tipo: { descripcion?: string | null; idPractica?: number | string | null } | null,
@@ -103,12 +122,9 @@ export function resolveReceptorPorTipo(
 		sectorCoincideServicio({ descripcion: tipo.descripcion }, s),
 	);
 	if (byCatalog) return String(byCatalog.valor || '').trim();
-	const pref = String(tipo.idPractica ?? '')
-		.replace(/\D/g, '')
-		.padStart(2, '0')
-		.slice(0, 2);
-	if (!pref) return '';
-	const match = list.find((s) => Array.isArray(s.prefijos) && s.prefijos.includes(pref));
+	const cap = capituloDe(tipo.idPractica);
+	if (!cap) return '';
+	const match = list.find((s) => Array.isArray(s.prefijos) && s.prefijos.some((p) => Number(p) === cap));
 	return match ? String(match.valor || '').trim() : '';
 }
 
