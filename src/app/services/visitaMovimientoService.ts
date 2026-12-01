@@ -170,6 +170,7 @@ const visitaMovimientoService = {
   contarInternadosSinCama: async (): Promise<number> => {
     const response = await apiService.get<{ success?: boolean; count?: number; mensaje?: string }>(
       `${BASE_URL}/patients/visitas/internados-sin-cama/conteo`,
+      { timeout: 45000 },
     );
     if (!response.data?.success) {
       throw new Error(response.data?.mensaje || 'Error al contar internados sin cama');
