@@ -13,6 +13,9 @@ export type ErrorApiReciente = {
 
 type Registro = Omit<ErrorApiReciente, "haceSeg"> & { t: number };
 
+/** Pedido sin respuesta del servidor: lo escucha el detector de bugs (`utils/reporteErrores`). */
+export const EVENTO_ERROR_RED = "imedic:error-red";
+
 const MAX = 5;
 const VENTANA_MS = 15 * 60 * 1000;
 const buffer: Registro[] = [];
@@ -35,7 +38,13 @@ export function registrarErrorApi(e: {
   mensaje?: string;
 }) {
   const path = pathLimpio(e.url || "");
-  if (!path || path.includes("/asistente")) return;
+  if (!path) return;
+  if (!e.status && !path.includes("/errores-cliente") && typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent(EVENTO_ERROR_RED, { detail: { metodo: e.metodo, path, mensaje: e.mensaje } }),
+    );
+  }
+  if (path.includes("/asistente")) return;
   buffer.push({
     metodo: String(e.metodo || "GET").toUpperCase().slice(0, 6),
     path,

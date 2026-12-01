@@ -9,6 +9,7 @@ import {
 import { detalleDeError, mensajeDeError } from '@/app/utils/apiError';
 import { registrarErrorApi } from '@/app/components/Asistente/erroresRecientes';
 import { repararStringsDeepUi } from '@/app/utils/repararTextoUi';
+import { pantallaActual } from '@/app/utils/pantallaActual';
 
 const envApiBase = getEnvApiBaseUrl();
 
@@ -68,6 +69,10 @@ axiosInstance.interceptors.request.use(
 		// If token exists, add it to the headers
 		if (token && config.headers) {
 			config.headers.Authorization = `Bearer ${token}`;
+		}
+		// Solo hacia la API propia: un header extra rompería el CORS de otros hosts.
+		if (config.headers && !/^https?:\/\//i.test(String(config.url || ''))) {
+			config.headers['X-iMedic-Pantalla'] = pantallaActual();
 		}
 
 		return config;
