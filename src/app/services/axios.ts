@@ -105,7 +105,11 @@ axiosInstance.interceptors.response.use(
 		const { response } = error;
 		const canceladoAntes =
 			error?.name === 'CanceledError' || error?.name === 'AbortError' || String(error?.code || '') === 'ERR_CANCELED';
-		if (!canceladoAntes) {
+		const reqUrl = String(error?.config?.url || '');
+		const timeoutAxios = String(error?.code || '') === 'ECONNABORTED';
+		const badgeSinCama = reqUrl.includes('/internados-sin-cama/conteo');
+		const omitirReporte = canceladoAntes || (timeoutAxios && badgeSinCama);
+		if (!omitirReporte) {
 			anotarPedido(error?.config?.method, error?.config?.url, response?.status, error?.config?.headers?.['X-Request-Id']);
 			registrarErrorApi({
 				metodo: error?.config?.method,
