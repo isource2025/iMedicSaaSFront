@@ -6,6 +6,7 @@ import solicitudesEstudiosService from '@/app/services/solicitudesEstudiosServic
 import type { PedidoEstudio, TipoPedidoEstudio } from '@/app/types/estudios';
 import { useSectoresReceptor } from '@/app/hooks/useSectoresReceptor';
 import {
+	mensajePracticasFueraDelServicio,
 	resolveReceptorPorTipo,
 	resolveServicioDestinoEnLista,
 } from '@/app/utils/resolveSectorReceptor';
@@ -112,7 +113,7 @@ export default function SolicitarEstudioModal({
 	}, [open, pedido]);
 
 	useEffect(() => {
-		if (!open || !pedido || !servicios.length) return;
+		if (!open || !pedido || !servicios.length || seleccion.length === 0) return;
 		// Si ya cambió la práctica, el servicio lo define la nueva práctica (no el del pedido original)
 		if (tipoAplicadoRef.current) return;
 		setIdServicioDestino(
@@ -122,13 +123,13 @@ export default function SolicitarEstudioModal({
 				pedido.ServicioCodigo,
 			),
 		);
-	}, [open, pedido, servicios]);
+	}, [open, pedido, servicios, seleccion.length]);
 
 	const puedeAgregar =
 		!bloqueado && (editando ? seleccion.length === 0 : seleccion.length < MAX_ESTUDIOS);
-	// Con una práctica ya cargada y su servicio definido, solo se ofrecen las prácticas que
-	// realiza ese servicio (sus prefijos de práctica). En un pedido agrupado el servicio es fijo.
-	const servicioFiltro = seleccion.length > 0 || agrupado ? idServicioDestino.trim() : '';
+	// Con servicio destino elegido, el buscador usa los prefijos de ese servicio (también si se
+	// eligió el servicio antes de cargar prácticas). En un pedido agrupado el servicio es fijo.
+	const servicioFiltro = idServicioDestino.trim();
 
 	useEffect(() => {
 		const t = term.trim();
@@ -204,7 +205,15 @@ export default function SolicitarEstudioModal({
 	};
 
 	const quitar = (t: TipoPedidoEstudio) => {
-		setSeleccion((prev) => prev.filter((s) => s.idPractica !== t.idPractica));
+		setSeleccion((prev) => {
+			const next = prev.filter((s) => s.idPractica !== t.idPractica);
+			if (next.length === 0) {
+				setIdServicioDestino('');
+				setTipoElegido(null);
+				tipoAplicadoRef.current = null;
+			}
+			return next;
+		});
 	};
 
 	const submit = async () => {
@@ -214,6 +223,15 @@ export default function SolicitarEstudioModal({
 		}
 		if (!idServicioDestino.trim()) {
 			setError('Seleccione el servicio destino');
+			return;
+		}
+		const incompatible = mensajePracticasFueraDelServicio(
+			idServicioDestino,
+			servicios,
+			seleccion,
+		);
+		if (incompatible) {
+			setError(incompatible);
 			return;
 		}
 		setSubmitting(true);

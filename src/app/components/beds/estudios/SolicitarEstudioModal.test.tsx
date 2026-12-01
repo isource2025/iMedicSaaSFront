@@ -13,6 +13,8 @@ const { catalogo, tiposApi } = vi.hoisted(() => ({
             { valor: "RAYOS", descripcion: "Rayos", prefijos: ["10"] },
             { valor: "ANAT", descripcion: "Anatomía Patológica", prefijos: ["40"] },
             { valor: "LAB", descripcion: "Laboratorio", prefijos: ["66"] },
+            { valor: "CAR", descripcion: "Cardiología", prefijos: ["17", "42"] },
+            { valor: "ECO", descripcion: "Ecografía", prefijos: ["18"] },
         ],
         loading: false,
     },
@@ -23,6 +25,8 @@ const { catalogo, tiposApi } = vi.hoisted(() => ({
         { idTipoPedido: 4, idPractica: 100102, descripcion: "RADIOGRAFIA DE CRANEO" },
         { idTipoPedido: 5, idPractica: 100103, descripcion: "RADIOGRAFIA DE COLUMNA" },
         { idTipoPedido: 6, idPractica: 660174, descripcion: "RADIOINMUNOENSAYO" },
+        { idTipoPedido: 7, idPractica: 180101, descripcion: "ECODOPPLER CARDIACO" },
+        { idTipoPedido: 8, idPractica: 180202, descripcion: "ECODOPPLER DE VASOS DEL CUELLO" },
     ],
 }));
 
@@ -37,7 +41,7 @@ vi.mock("@/app/services/estudiosService", () => ({
     },
 }));
 // Prefijos de cada servicio del catálogo de arriba (capítulo = código / 10000).
-const capitulos: Record<string, number> = { RAYOS: 10, ANAT: 40, LAB: 66 };
+const capitulos: Record<string, number> = { RAYOS: 10, ANAT: 40, LAB: 66, CAR: 17, ECO: 18 };
 vi.mock("@/app/services/solicitudesEstudiosService", () => ({
     default: {
         buscarTipos: vi.fn(async (q: string, _limit: number, servicio: string) =>
@@ -152,6 +156,29 @@ describe("SolicitarEstudioModal · servicio destino según la práctica", () => 
 
         await user.selectOptions(screen.getByLabelText("servicioDestino"), "LAB");
         expect(servicioActual()).toBe("LAB");
+    });
+
+    it("si elige Cardiología antes de buscar, el catálogo queda filtrado y no agrega ecodoppler", async () => {
+        const user = userEvent.setup();
+        renderModal();
+        await user.selectOptions(screen.getByLabelText("servicioDestino"), "CAR");
+        await user.type(screen.getByPlaceholderText(/Buscar por descripción/), "ecodop");
+        await waitFor(() =>
+            expect(vi.mocked(solicitudesEstudiosService.buscarTipos).mock.calls.at(-1)?.[2]).toBe("CAR"),
+        );
+        expect(screen.queryByRole("button", { name: /ECODOPPLER CARDIACO/ })).not.toBeInTheDocument();
+    });
+
+    it("no envía al servidor ecodoppler con destino Cardiología", async () => {
+        const user = userEvent.setup();
+        renderModal();
+        await elegirPractica(user, "ecodop", "ECODOPPLER CARDIACO");
+        await waitFor(() => expect(servicioActual()).toBe("ECO"));
+        await user.selectOptions(screen.getByLabelText("servicioDestino"), "CAR");
+        await user.click(screen.getByRole("button", { name: "Solicitar" }));
+        expect(await screen.findByText(/servicio destino \(CAR\)/)).toBeInTheDocument();
+        expect(estudiosService.crear).not.toHaveBeenCalled();
+        expect(solicitudesEstudiosService.crear).not.toHaveBeenCalled();
     });
 
     it("editando un pedido: conserva su servicio y lo recalcula si cambia la práctica", async () => {

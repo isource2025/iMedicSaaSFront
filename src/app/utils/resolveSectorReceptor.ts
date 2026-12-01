@@ -93,23 +93,53 @@ export function sectorCoincideServicio(
 	return needle.length >= 4 && blob.includes(needle);
 }
 
-/** Auto-destino: descripción del tipo o PrefijosPractica del servicio. */
+/** Capítulo del nomenclador (misma regla que el backend: IdPractica / 10000). */
+export function capituloDe(codPractica: number | string | null | undefined): number {
+	const n = Math.trunc(Number(codPractica));
+	if (!Number.isFinite(n) || n < 10000) return 0;
+	return Math.floor(n / 10000);
+}
+
+/** Misma validación que POST /api/solicitudes-estudios (solo prefijos configurados en el catálogo). */
+export function mensajePracticasFueraDelServicio(
+	servicioDestino: string,
+	servicios: ReceptorLike[],
+	practicas: { idPractica?: number; descripcion?: string | null }[],
+): string | null {
+	const code = String(servicioDestino || '').trim();
+	if (!code || !practicas.length) return null;
+	const srv = servicios.find(
+		(s) => compact(s.valor) === compact(code) || compact(s.valorServicio) === compact(code),
+	);
+	const prefijos = (srv?.prefijos || []).map((p) => Number(p)).filter((p) => Number.isFinite(p) && p > 0);
+	if (!prefijos.length) return null;
+	const fuera = practicas.filter((p) => !prefijos.includes(capituloDe(p.idPractica)));
+	if (!fuera.length) return null;
+	const nombres = fuera
+		.slice(0, 3)
+		.map((p) => String(p.descripcion || '').trim() || p.idPractica)
+		.join(', ');
+	return `Los estudios deben corresponder al servicio destino (${code}). No corresponden: ${nombres}${fuera.length > 3 ? '…' : ''}`;
+}
+
+/** Auto-destino: capítulo de la práctica (PrefijosPractica) y, si no hay match, texto del servicio. */
 export function resolveReceptorPorTipo(
 	tipo: { descripcion?: string | null; idPractica?: number | string | null } | null,
 	list: ReceptorLike[],
 ): string {
 	if (!tipo || !list?.length) return '';
+	const cap = capituloDe(tipo.idPractica);
+	if (cap > 0) {
+		const byPref = list.find(
+			(s) => Array.isArray(s.prefijos) && s.prefijos.some((p) => Number(p) === cap),
+		);
+		if (byPref) return String(byPref.valor || '').trim();
+	}
 	const byCatalog = list.find((s) =>
 		sectorCoincideServicio({ descripcion: tipo.descripcion }, s),
 	);
 	if (byCatalog) return String(byCatalog.valor || '').trim();
-	const pref = String(tipo.idPractica ?? '')
-		.replace(/\D/g, '')
-		.padStart(2, '0')
-		.slice(0, 2);
-	if (!pref) return '';
-	const match = list.find((s) => Array.isArray(s.prefijos) && s.prefijos.includes(pref));
-	return match ? String(match.valor || '').trim() : '';
+	return '';
 }
 
 export function etiquetaSectorReceptor(s: ReceptorLike | null | undefined): string {
