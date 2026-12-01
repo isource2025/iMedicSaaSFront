@@ -10,6 +10,7 @@ import { detalleDeError, mensajeDeError } from '@/app/utils/apiError';
 import { registrarErrorApi } from '@/app/components/Asistente/erroresRecientes';
 import { repararStringsDeepUi } from '@/app/utils/repararTextoUi';
 import { pantallaActual } from '@/app/utils/pantallaActual';
+import { anotarPedido, nuevoRequestId } from '@/app/utils/rastroCliente';
 
 const envApiBase = getEnvApiBaseUrl();
 
@@ -73,6 +74,7 @@ axiosInstance.interceptors.request.use(
 		// Solo hacia la API propia: un header extra rompería el CORS de otros hosts.
 		if (config.headers && !/^https?:\/\//i.test(String(config.url || ''))) {
 			config.headers['X-iMedic-Pantalla'] = pantallaActual();
+			config.headers['X-Request-Id'] = nuevoRequestId();
 		}
 
 		return config;
@@ -85,6 +87,7 @@ axiosInstance.interceptors.request.use(
 // Response interceptor
 axiosInstance.interceptors.response.use(
 	(response: any) => {
+		anotarPedido(response?.config?.method, response?.config?.url, response?.status, response?.config?.headers?.['X-Request-Id']);
 		const rt = String(response?.config?.responseType || '');
 		if (rt === 'blob' || rt === 'arraybuffer' || rt === 'stream') {
 			return response;
@@ -103,6 +106,7 @@ axiosInstance.interceptors.response.use(
 		const canceladoAntes =
 			error?.name === 'CanceledError' || error?.name === 'AbortError' || String(error?.code || '') === 'ERR_CANCELED';
 		if (!canceladoAntes) {
+			anotarPedido(error?.config?.method, error?.config?.url, response?.status, error?.config?.headers?.['X-Request-Id']);
 			registrarErrorApi({
 				metodo: error?.config?.method,
 				url: error?.config?.url,

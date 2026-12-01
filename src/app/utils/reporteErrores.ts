@@ -6,6 +6,7 @@
 import { apiPath, withAuthHeaders } from '@/app/utils/authFetch';
 import { pantallaActual } from '@/app/utils/pantallaActual';
 import { EVENTO_ERROR_RED } from '@/app/components/Asistente/erroresRecientes';
+import { rastroActual } from '@/app/utils/rastroCliente';
 
 export type ErrorCliente = {
 	tipo: 'js' | 'pantalla' | 'red';
@@ -22,7 +23,7 @@ const REPETIDO_MS = 60 * 1000;
 const SHA = process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA || '';
 const VERSION = SHA ? `front ${SHA.slice(0, 7)}` : undefined;
 
-const cola: Array<ErrorCliente & { pantalla: string; version?: string }> = [];
+const cola: Array<ErrorCliente & { pantalla: string; version?: string; rastro: string[] }> = [];
 const vistos = new Map<string, number>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -44,7 +45,7 @@ export function reportarErrorCliente(e: ErrorCliente) {
 	if (ahora - (vistos.get(clave) || 0) < REPETIDO_MS) return;
 	if (vistos.size > 200) vistos.clear();
 	vistos.set(clave, ahora);
-	cola.push({ ...e, mensaje, stack: e.stack?.slice(0, 3000), pantalla: pantallaActual(), version: VERSION });
+	cola.push({ ...e, mensaje, stack: e.stack?.slice(0, 3000), pantalla: pantallaActual(), version: VERSION, rastro: rastroActual() });
 	if (cola.length >= MAX_LOTE) enviar();
 	else if (!timer) timer = setTimeout(enviar, ESPERA_MS);
 }

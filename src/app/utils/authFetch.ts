@@ -3,6 +3,7 @@ import { getEnvApiBaseUrl, normalizeApiRequestPath } from '@/app/config/apiBaseU
 import { registrarErrorApi } from '@/app/components/Asistente/erroresRecientes';
 import { motivoDeRespuesta } from '@/app/utils/apiError';
 import { pantallaActual } from '@/app/utils/pantallaActual';
+import { anotarPedido, nuevoRequestId } from '@/app/utils/rastroCliente';
 
 /** Ruta relativa → URL absoluta del backend local/remoto configurado. */
 export function apiPath(path: string): string {
@@ -41,15 +42,23 @@ export async function apiFetch(pathOrUrl: string, init?: RequestInit): Promise<R
 	const url = esApiPropia ? apiPath(normalized) : normalized;
 	const metodo = String(init?.method || 'GET');
 	const conAuth = withAuthHeaders(init);
-	if (esApiPropia) (conAuth.headers as Headers).set('X-iMedic-Pantalla', pantallaActual());
+	const requestId = esApiPropia ? nuevoRequestId() : undefined;
+	if (requestId) {
+		(conAuth.headers as Headers).set('X-iMedic-Pantalla', pantallaActual());
+		(conAuth.headers as Headers).set('X-Request-Id', requestId);
+	}
 	try {
 		const res = await fetch(url, { ...conAuth, credentials: 'include' });
+		anotarPedido(metodo, url, res.status, requestId);
 		if (!res.ok) {
 			void motivoDeRespuesta(res, '').then((mensaje) => registrarErrorApi({ metodo, url, status: res.status, mensaje }));
 		}
 		return res;
 	} catch (err) {
-		if ((err as Error)?.name !== 'AbortError') registrarErrorApi({ metodo, url, status: 0, mensaje: 'Sin respuesta del servidor' });
+		if ((err as Error)?.name !== 'AbortError') {
+			anotarPedido(metodo, url, 0, requestId);
+			registrarErrorApi({ metodo, url, status: 0, mensaje: 'Sin respuesta del servidor' });
+		}
 		throw err;
 	}
 }
