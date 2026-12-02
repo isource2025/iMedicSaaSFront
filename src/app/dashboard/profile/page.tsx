@@ -35,8 +35,10 @@ import {
 	YAxis,
 } from 'recharts';
 import Loader from '@/app/components/Loader/Loader';
+import { ExportExcelButton } from '@/app/components/ExportExcelButton';
 import { authService } from '@/app/services/authService';
 import { obtenerLogoEmpresa } from '@/app/services/empresaService';
+import { armarLibroMiProduccion } from '@/app/utils/export/miProduccionExcel';
 
 /** Avatar: foto de personal si existe; si no, ícono según el rol */
 function RolAvatar({ fotoSrc }: { fotoSrc?: string | null }) {
@@ -305,6 +307,7 @@ export default function MiPerfilPage() {
 	const def = defaultMonthRange();
 	const { puede } = usePermiso();
 	const puedeProduccion = puede('USUARIO.PRODUCCION.VER');
+	const puedeExportarProduccion = puede('USUARIO.PRODUCCION.EXPORTAR');
 	const [tab, setTab] = useState<TabId>('resumen');
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
@@ -1145,9 +1148,37 @@ export default function MiPerfilPage() {
 												{registrosFiltrados.length} de {prod.totales.lineas} prácticas del período
 											</p>
 										</div>
-										<span className={styles.tableCount}>
-											Mostrando {registrosPaginados.length} de {registrosFiltrados.length}
-										</span>
+										<div className={styles.tableHeaderActions}>
+											<span className={styles.tableCount}>
+												Mostrando {registrosPaginados.length} de {registrosFiltrados.length}
+											</span>
+											{puedeExportarProduccion ? (
+												<ExportExcelButton
+													disabled={loadProd || registrosFiltrados.length === 0}
+													motivoDeshabilitado={
+														registrosFiltrados.length === 0
+															? 'No hay prácticas para exportar con los filtros actuales'
+															: 'Esperá a que terminen de cargar los datos'
+													}
+													construir={() =>
+														armarLibroMiProduccion({
+															registros: registrosFiltrados,
+															periodo: {
+																inicio: prod.periodo.desdeCalendario,
+																fin: prod.periodo.hastaCalendario,
+															},
+															filtros: {
+																cobertura: selectedCobertura,
+																valorizacion: estadoValorizacion,
+																liquidacion: estadoLiquidacion,
+															},
+															matricula: prod.matricula,
+															totales: prod.totales,
+														})
+													}
+												/>
+											) : null}
+										</div>
 									</div>
 									{registrosFiltrados.length === 0 ? (
 										<div className={styles.empty}>Sin movimientos en el período seleccionado.</div>

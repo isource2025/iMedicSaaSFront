@@ -1806,6 +1806,14 @@
 	border-radius: 14px;
 }
 
+.tableHeaderActions {
+	display: flex;
+	align-items: center;
+	gap: 0.65rem;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+}
+
 .tableCount {
 	color: #0e7490;
 	font-size: 0.78rem;
