@@ -32,7 +32,7 @@ class LocalidadService {
         baseUrl = baseUrl.slice(0, -1); // Eliminar slash final si existe
       }
 
-      const url = `${baseUrl}/localidad`;
+      const url = `${baseUrl}/localidad?page=1&limit=10000&withCount=true`;
       console.log('[DEBUG] Intentando acceder a:', url);
       
       const controller = new AbortController();

@@ -272,8 +272,8 @@ const PersonalForm = forwardRef<PersonalFormHandle, PersonalFormProps>(function 
 		})();
 		(async () => {
 			try {
-				const r = await localidadService.getLocalidades(1, 500, '');
-				setLocalidadOptions(r.data);
+				const data = await localidadService.getTodasLocalidades();
+				setLocalidadOptions(data);
 			} catch (e) {
 				console.error('localidades', e);
 			} finally {

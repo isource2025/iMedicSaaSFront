@@ -1,5 +1,5 @@
 import { PatientFormData } from '../../../types/PatientInterface';
-import { Localidad } from '../../../services/localidadService';
+import { Localidad, labelLocalidad } from '../../../services/localidadService';
 import styles from './Personal.module.css';
 import LoadingSelect from './LoadingSelect';
 import { useEffect, useState } from 'react';
@@ -10,6 +10,9 @@ interface OtherDataTabProps {
 	errors: Record<string, string>;
 	handleChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => void;
 	localidadOptions: Localidad[];
+	/** Búsqueda remota sobre imLocalidades (mismo catálogo que Clarion). */
+	onSearchLocalidad?: (term: string) => void;
+	selectedLocalidadLabel?: string;
 	loading: {
 		localidad: boolean;
 		sexo: boolean;
@@ -30,6 +33,8 @@ export default function PersonalDataTab({
 	errors,
 	handleChange,
 	localidadOptions,
+	onSearchLocalidad,
+	selectedLocalidadLabel,
 	loading,
 	sexoOptions,
 	coberturaOptions,
@@ -45,10 +50,12 @@ export default function PersonalDataTab({
 	const tieneApiValidacion = !!coberturaSel?.apiValidacion;
 	// mapear opciones al formato del LoadingSelect
 	const [edad, setEdad] = useState(0);
-	const localidadSelectOptions = (localidadOptions || []).map((l) => ({
-		value: String(l.Valor),
-		label: l.NombreLocalidad,
-	}));
+	const localidadSelectOptions = (localidadOptions || [])
+		.map((l) => ({
+			value: String(l.Valor),
+			label: labelLocalidad(l),
+		}))
+		.filter((o) => o.label);
 
 	const sexoSelectOptions = (sexoOptions || []).map((s) => ({
 		value: s.valor,
@@ -108,6 +115,8 @@ export default function PersonalDataTab({
 					}
 					isLoading={loading.localidad}
 					options={localidadSelectOptions}
+					onSearchChange={onSearchLocalidad}
+					selectedLabel={selectedLocalidadLabel}
 					tabIndex={6}
 				/>
 				<div className={styles.formGroup}>

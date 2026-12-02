@@ -1,6 +1,6 @@
 import { Patient, PatientFormData } from '../../types/PatientInterface';
 import { Sexo, sexoService } from '../../services/sexoService';
-import { Localidad, localidadService } from '../../services/localidadService';
+import { Localidad, labelLocalidad, localidadService } from '../../services/localidadService';
 import { provinciaService } from '../../services/provinciaService';
 import { clarionDateToDate } from '../../utils/dateUtils';
 import HeaderAddPatient from './AddPatient/HeaderAddPatient';
@@ -179,6 +179,10 @@ export const PatientFormBase: React.FC<PatientFormBaseProps> = ({
 		[],
 	);
 	const [selectedLocalidad, setSelectedLocalidad] = useState<Localidad | null>(null);
+	/** Caché del catálogo Clarion completo para no re-pedir 10k filas en cada búsqueda vacía. */
+	const localidadesCatalogoRef = useRef<Localidad[] | null>(null);
+	const valorLocalidadRef = useRef(String(formData.ValorLocalidad || '').trim());
+	valorLocalidadRef.current = String(formData.ValorLocalidad || '').trim();
 	const [loading, setLoading] = useState<{
 		localidad: boolean;
 		sexo: boolean;
@@ -214,16 +218,44 @@ export const PatientFormBase: React.FC<PatientFormBaseProps> = ({
 		}
 	};
 
-	const fetchLocalidades = async () => {
+	const mergeLocalidad = (lista: Localidad[], extra?: Localidad | null) => {
+		if (!extra?.Valor) return lista;
+		const id = String(extra.Valor).trim();
+		if (lista.some((l) => String(l.Valor).trim() === id)) return lista;
+		return [...lista, extra];
+	};
+
+	const asegurarLocalidadActual = async (lista: Localidad[]) => {
+		const valorActual = valorLocalidadRef.current;
+		if (!valorActual || lista.some((l) => String(l.Valor).trim() === valorActual)) return lista;
+		const actual = await localidadService.getLocalidadByValor(valorActual).catch(() => null);
+		return mergeLocalidad(lista, actual);
+	};
+
+	const fetchLocalidades = async (search = '') => {
 		try {
 			setLoading((p) => ({ ...p, localidad: true }));
-			const result = await localidadService.getLocalidades();
-			setLocalidadOptions(result.data);
+			const term = String(search || '').trim();
+			let lista: Localidad[];
+			if (term.length >= 2) {
+				lista = (await localidadService.searchLocalidades(term)) || [];
+			} else if (localidadesCatalogoRef.current) {
+				lista = localidadesCatalogoRef.current;
+			} else {
+				lista = (await localidadService.getTodasLocalidades()) || [];
+				localidadesCatalogoRef.current = lista;
+			}
+			lista = await asegurarLocalidadActual(lista);
+			setLocalidadOptions(lista);
 		} catch (e) {
 			console.error('Error localidades', e);
 		} finally {
 			setLoading((p) => ({ ...p, localidad: false }));
 		}
+	};
+
+	const handleSearchLocalidad = (term: string) => {
+		void fetchLocalidades(term);
 	};
 
 	const fetchCoberturas = async () => {
@@ -741,11 +773,20 @@ export const PatientFormBase: React.FC<PatientFormBaseProps> = ({
 		const selected = localidadOptions.find(
 			(l) => String(l.Valor).trim() === String(formData.ValorLocalidad).trim(),
 		);
+		if (selected) setSelectedLocalidad(selected);
 		if (selected?.ValorProvincia) {
 			autoProvinciaAppliedRef.current = true;
 			handleGetProvincia(String(selected.ValorProvincia));
 		}
 	}, [isEditing, formData.ValorLocalidad, formData.Provincia, localidadOptions]);
+
+	// Mantener etiqueta de la localidad elegida aunque la búsqueda remota la saque del listado.
+	useEffect(() => {
+		const valor = String(formData.ValorLocalidad || '').trim();
+		if (!valor || !localidadOptions.length) return;
+		const selected = localidadOptions.find((l) => String(l.Valor).trim() === valor);
+		if (selected) setSelectedLocalidad(selected);
+	}, [formData.ValorLocalidad, localidadOptions]);
 
 	// Sincronizar cuando initialData (paciente a editar) llega asincrónicamente
 	useEffect(() => {
@@ -868,6 +909,12 @@ export const PatientFormBase: React.FC<PatientFormBaseProps> = ({
 										errors={errors}
 										handleChange={handleChange}
 										localidadOptions={localidadOptions}
+										onSearchLocalidad={handleSearchLocalidad}
+										selectedLocalidadLabel={
+											selectedLocalidad
+												? labelLocalidad(selectedLocalidad)
+												: undefined
+										}
 										loading={loading}
 										sexoOptions={sexoOptions}
 										estadosCiviles={estadosCiviles}

@@ -6,7 +6,15 @@ import { apiService } from './axios';
 export interface Localidad {
   Valor: string;
   NombreLocalidad: string;
+  /** Nombre corto Clarion; a veces NombreLocalidad viene vacío. */
+  Localidad?: string;
+  CodigoPostal?: string | number;
   ValorProvincia: string;
+}
+
+/** Etiqueta visible: prioriza nombre largo, si no el corto. */
+export function labelLocalidad(l: Pick<Localidad, 'NombreLocalidad' | 'Localidad'>): string {
+  return String(l.NombreLocalidad || l.Localidad || '').trim();
 }
 
 /**
@@ -82,12 +90,21 @@ export const localidadService = {
    */
   searchLocalidades: async (searchTerm: string): Promise<Localidad[]> => {
     try {
-      const result = await localidadService.getLocalidades(1, 100, searchTerm);
+      const result = await localidadService.getLocalidades(1, 200, searchTerm);
       return result.data;
     } catch (error: any) {
       console.error('Error searching localidades:', error);
       throw error;
     }
+  },
+
+  /**
+   * Catálogo completo (o el máximo permitido) para selects de pacientes/personal.
+   * Clarion muestra todas las filas de imLocalidades.
+   */
+  getTodasLocalidades: async (): Promise<Localidad[]> => {
+    const result = await localidadService.getLocalidades(1, 10000, '');
+    return result.data;
   },
   
   /**
