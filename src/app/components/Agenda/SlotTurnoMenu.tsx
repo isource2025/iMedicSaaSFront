@@ -20,6 +20,7 @@ export type SlotMenuAction =
 	| 'ver-detalle'
 	| 'exportar-ticket'
 	| 'llamar-pantalla'
+	| 'teleconsulta'
 	| 'cerrar';
 
 type OpcionMenu = {
@@ -38,6 +39,7 @@ const OPCIONES_OCUPADO_BASE: OpcionMenu[] = [
 	{ id: 'marcar-llegada', label: 'Marcar llegada' },
 	{ id: 'marcar-ingreso', label: 'Ingresó a consultorio' },
 	{ id: 'atender', label: 'Atender / Finalizar atención' },
+	{ id: 'teleconsulta', label: 'Iniciar teleconsulta' },
 	{ id: 'cambiar', label: 'Cambiar turno', mock: true },
 	{ id: 'sobreturno', label: 'Agregar sobreturno' },
 	{ id: 'exportar-ticket', label: 'Exportar ticket' },
@@ -140,6 +142,9 @@ export default function SlotTurnoMenu({
 			}
 			if (o.id === 'marcar-ingreso') {
 				if (!puedeAtender || !slot.horaLlegada || slot.horaIngreso) return false;
+			}
+			if (o.id === 'teleconsulta') {
+				if (!puedeAtender || !slot.idTurno || cerrado) return false;
 			}
 			if (o.id === 'atender') {
 				if (!puedeAtender || !slot.idTurno) return false;

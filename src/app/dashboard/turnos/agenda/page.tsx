@@ -822,6 +822,12 @@ function AgendaPageContent() {
 			return;
 		}
 
+		if (action === 'teleconsulta') {
+			if (!puedeAtender || !slot.idTurno) return;
+			window.open(`/dashboard/turnos/teleconsulta/${slot.idTurno}`, '_blank', 'noopener');
+			return;
+		}
+
 		if (action === 'ver-detalle') {
 			if (slot.idTurno) setDetalleTurnoId(slot.idTurno);
 			return;
