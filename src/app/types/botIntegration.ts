@@ -104,3 +104,25 @@ export interface BotWhatsappSavePayload {
 	/** Solo enviar si se quiere reemplazar el token. */
 	accessToken?: string;
 }
+
+/** Link público del chat web (sin IDs de prueba Meta). */
+export interface BotWebchatAdmin {
+	activo: boolean;
+	publicToken: string;
+	nombreInstitucion: string;
+	path: string;
+}
+
+export interface BotWebchatInfo {
+	nombreInstitucion: string;
+	mensajeBienvenida: string;
+	gptHabilitado: boolean;
+}
+
+export interface BotWebchatMensajeResult {
+	sessionId: string;
+	idConversacion: string;
+	respuesta: string | null;
+	respondido: boolean;
+	motivo: string | null;
+}

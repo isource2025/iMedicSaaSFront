@@ -30,7 +30,7 @@ export function isSessionIdleOpen() {
 export function isPublicAuthPath(pathname?: string) {
 	const p = pathname ?? (typeof window !== 'undefined' ? window.location.pathname : '');
 	if (!p || p === '/') return true;
-	return p.startsWith('/display') || p.startsWith('/politica');
+	return p.startsWith('/display') || p.startsWith('/bot') || p.startsWith('/politica');
 }
 
 export function clearClientAuth() {

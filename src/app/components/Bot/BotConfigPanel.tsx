@@ -1,14 +1,27 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { botIntegrationService } from '@/app/services/botIntegrationService';
-import type { BotConfigAdmin, BotFlujoPaso, BotWhatsappConfig } from '@/app/types/botIntegration';
+import type {
+	BotConfigAdmin,
+	BotFlujoPaso,
+	BotWebchatAdmin,
+	BotWhatsappConfig,
+} from '@/app/types/botIntegration';
 import styles from './BotConfigPanel.module.css';
 
-type SeccionConfig = 'general' | 'whatsapp' | 'prompt' | 'mensajes' | 'reglas' | 'flujo';
+type SeccionConfig =
+	| 'general'
+	| 'link'
+	| 'whatsapp'
+	| 'prompt'
+	| 'mensajes'
+	| 'reglas'
+	| 'flujo';
 
 const SECCIONES: { id: SeccionConfig; label: string; icon: string }[] = [
 	{ id: 'general', label: 'General', icon: '🏥' },
+	{ id: 'link', label: 'Link público', icon: '🔗' },
 	{ id: 'whatsapp', label: 'WhatsApp Meta', icon: '📱' },
 	{ id: 'prompt', label: 'Prompt IA', icon: '🧠' },
 	{ id: 'mensajes', label: 'Mensajes', icon: '💬' },
@@ -54,17 +67,26 @@ export default function BotConfigPanel() {
 		accessToken: '',
 	});
 	const [savingWhatsapp, setSavingWhatsapp] = useState(false);
+	const [webchat, setWebchat] = useState<BotWebchatAdmin | null>(null);
+	const [savingWebchat, setSavingWebchat] = useState(false);
+
+	const webchatUrl = useMemo(() => {
+		if (!webchat?.publicToken) return '';
+		return botIntegrationService.getWebchatPageUrl(webchat.publicToken);
+	}, [webchat?.publicToken]);
 
 	const cargar = useCallback(async () => {
 		setLoading(true);
 		setError(null);
 		try {
-			const [cfg, wa] = await Promise.all([
+			const [cfg, wa, link] = await Promise.all([
 				botIntegrationService.getAdminConfig(),
 				botIntegrationService.getWhatsappConfig(),
+				botIntegrationService.getWebchatAdmin().catch(() => null),
 			]);
 			setForm(configToForm(cfg));
 			setWhatsapp(wa);
+			setWebchat(link);
 			setWhatsappForm({
 				phoneNumberId: wa.phoneNumberId || '',
 				wabaId: wa.wabaId || '',
@@ -142,6 +164,54 @@ export default function BotConfigPanel() {
 			setError(e instanceof Error ? e.message : 'Error al guardar WhatsApp');
 		} finally {
 			setSavingWhatsapp(false);
+		}
+	};
+
+	const copiarLink = async () => {
+		if (!webchatUrl) return;
+		try {
+			await navigator.clipboard.writeText(webchatUrl);
+			setOkMsg('Link copiado al portapapeles.');
+		} catch {
+			setError('No se pudo copiar el link');
+		}
+	};
+
+	const regenerarLink = async () => {
+		if (
+			!window.confirm(
+				'¿Regenerar el link? El anterior dejará de funcionar para quien lo tenga.',
+			)
+		) {
+			return;
+		}
+		setSavingWebchat(true);
+		setError(null);
+		setOkMsg(null);
+		try {
+			const data = await botIntegrationService.regenerarWebchat();
+			setWebchat(data);
+			setOkMsg('Link público regenerado.');
+		} catch (e) {
+			setError(e instanceof Error ? e.message : 'Error al regenerar link');
+		} finally {
+			setSavingWebchat(false);
+		}
+	};
+
+	const toggleLinkActivo = async () => {
+		if (!webchat) return;
+		setSavingWebchat(true);
+		setError(null);
+		setOkMsg(null);
+		try {
+			const data = await botIntegrationService.setWebchatActivo(!webchat.activo);
+			setWebchat(data);
+			setOkMsg(data.activo ? 'Link público activado.' : 'Link público desactivado.');
+		} catch (e) {
+			setError(e instanceof Error ? e.message : 'Error al actualizar link');
+		} finally {
+			setSavingWebchat(false);
 		}
 	};
 
@@ -252,6 +322,81 @@ export default function BotConfigPanel() {
 								<strong>{pasosActivos}</strong>
 							</div>
 						</div>
+					</section>
+				)}
+
+				{seccion === 'link' && (
+					<section className={styles.section}>
+						<h2>Link público del asistente</h2>
+						<p className={styles.hint}>
+							Compartí este link para que cualquiera pruebe el bot en el navegador, sin agregar
+							ni activar números de prueba en Meta WhatsApp.
+						</p>
+
+						<div className={styles.statusGrid}>
+							<div className={styles.statusCard}>
+								<span className={styles.statusLabel}>Estado del link</span>
+								<strong className={webchat?.activo ? styles.okText : styles.warnText}>
+									{webchat?.activo ? 'Activo' : 'Desactivado'}
+								</strong>
+							</div>
+							<div className={styles.statusCard}>
+								<span className={styles.statusLabel}>Institución</span>
+								<strong>{webchat?.nombreInstitucion || form?.nombreInstitucion || '—'}</strong>
+							</div>
+						</div>
+
+						{!webchat ? (
+							<p className={styles.hint}>
+								No se pudo cargar el link (¿backend desactualizado?). Redeploy del API con el
+								canal webchat y volvé a abrir esta pestaña.
+							</p>
+						) : (
+							<>
+								<label className={styles.field}>
+									URL pública
+									<input className={styles.urlInput} readOnly value={webchatUrl} />
+								</label>
+								<div className={styles.linkActions}>
+									<button
+										type="button"
+										className={styles.btnSave}
+										disabled={!webchatUrl || savingWebchat}
+										onClick={copiarLink}
+									>
+										Copiar link
+									</button>
+									<a
+										className={styles.btnSecondary}
+										href={webchatUrl}
+										target="_blank"
+										rel="noreferrer"
+									>
+										Abrir
+									</a>
+									<button
+										type="button"
+										className={styles.btnSecondary}
+										disabled={savingWebchat}
+										onClick={toggleLinkActivo}
+									>
+										{webchat.activo ? 'Desactivar' : 'Activar'}
+									</button>
+									<button
+										type="button"
+										className={styles.btnSecondary}
+										disabled={savingWebchat}
+										onClick={regenerarLink}
+									>
+										{savingWebchat ? 'Guardando…' : 'Regenerar'}
+									</button>
+								</div>
+								<p className={styles.varsHint}>
+									El chat usa la misma IA y reglas que WhatsApp, pero no envía mensajes a
+									Meta. Ideal para demos y pruebas internas.
+								</p>
+							</>
+						)}
 					</section>
 				)}
 
