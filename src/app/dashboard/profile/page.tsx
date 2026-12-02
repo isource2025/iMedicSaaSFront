@@ -891,6 +891,35 @@ export default function MiPerfilPage() {
 							>
 								Limpiar
 							</button>
+							{puedeExportarProduccion ? (
+								<div className={styles.filterBarExport}>
+									<ExportExcelButton
+										disabled={loadProd || !prod || registrosFiltrados.length === 0}
+										motivoDeshabilitado={
+											!prod || registrosFiltrados.length === 0
+												? 'No hay prácticas en la tabla para exportar'
+												: 'Esperá a que terminen de cargar los datos'
+										}
+										construir={() => {
+											if (!prod || registrosFiltrados.length === 0) return null;
+											return armarLibroMiProduccion({
+												registros: registrosFiltrados,
+												periodo: {
+													inicio: prod.periodo.desdeCalendario,
+													fin: prod.periodo.hastaCalendario,
+												},
+												filtros: {
+													cobertura: selectedCobertura,
+													valorizacion: estadoValorizacion,
+													liquidacion: estadoLiquidacion,
+												},
+												matricula: prod.matricula,
+												totales: prod.totales,
+											});
+										}}
+									/>
+								</div>
+							) : null}
 						</div>
 
 						{/* ── Contenido principal ── */}
@@ -1148,37 +1177,9 @@ export default function MiPerfilPage() {
 												{registrosFiltrados.length} de {prod.totales.lineas} prácticas del período
 											</p>
 										</div>
-										<div className={styles.tableHeaderActions}>
-											<span className={styles.tableCount}>
-												Mostrando {registrosPaginados.length} de {registrosFiltrados.length}
-											</span>
-											{puedeExportarProduccion ? (
-												<ExportExcelButton
-													disabled={loadProd || registrosFiltrados.length === 0}
-													motivoDeshabilitado={
-														registrosFiltrados.length === 0
-															? 'No hay prácticas para exportar con los filtros actuales'
-															: 'Esperá a que terminen de cargar los datos'
-													}
-													construir={() =>
-														armarLibroMiProduccion({
-															registros: registrosFiltrados,
-															periodo: {
-																inicio: prod.periodo.desdeCalendario,
-																fin: prod.periodo.hastaCalendario,
-															},
-															filtros: {
-																cobertura: selectedCobertura,
-																valorizacion: estadoValorizacion,
-																liquidacion: estadoLiquidacion,
-															},
-															matricula: prod.matricula,
-															totales: prod.totales,
-														})
-													}
-												/>
-											) : null}
-										</div>
+										<span className={styles.tableCount}>
+											Mostrando {registrosPaginados.length} de {registrosFiltrados.length}
+										</span>
 									</div>
 									{registrosFiltrados.length === 0 ? (
 										<div className={styles.empty}>Sin movimientos en el período seleccionado.</div>

@@ -1806,12 +1806,10 @@
 	border-radius: 14px;
 }
 
-.tableHeaderActions {
+.filterBarExport {
 	display: flex;
-	align-items: center;
-	gap: 0.65rem;
-	flex-wrap: wrap;
-	justify-content: flex-end;
+	align-items: flex-end;
+	min-width: min(100%, 11rem);
 }
 
 .tableCount {
