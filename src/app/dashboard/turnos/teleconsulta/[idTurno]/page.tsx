@@ -133,7 +133,9 @@ export default function TeleconsultaProfesionalPage({ params }: { params: { idTu
 					<span className={styles.estado}>
 						<span className={grabacion.activo ? styles.puntoActivo : styles.punto} />
 						{grabacion.activo
-							? `Transcribiendo · ${grabacion.enviados} segmentos`
+							? `Transcribiendo · ${grabacion.enviados} segmentos${
+									grabacion.silenciosos ? ` · ${grabacion.silenciosos} en silencio` : ''
+								}`
 							: finalizada
 								? 'Finalizada'
 								: 'Transcripción en pausa'}

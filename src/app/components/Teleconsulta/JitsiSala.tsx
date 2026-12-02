@@ -71,7 +71,10 @@ export default function JitsiSala({ sala, onUnido, onSalida }: Props) {
 					configOverwrite: {
 						defaultLanguage: 'es',
 						disableDeepLinking: true,
-						prejoinConfig: { enabled: true },
+						// La transcripción arranca en videoConferenceJoined: con la pantalla previa de
+						// Jitsi, quien no toca «Unirse» queda afuera y no se transcribe nada.
+						prejoinConfig: { enabled: false },
+						prejoinPageEnabled: false,
 						startWithAudioMuted: false,
 						startWithVideoMuted: false,
 						fileRecordingsEnabled: false,
