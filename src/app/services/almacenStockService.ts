@@ -47,6 +47,9 @@ interface ApiResp<T> {
 
 const base = '/almacen';
 
+/** Grabación transaccional (numeración, stock, indicaciones) puede superar el timeout global. */
+const REMITO_SAVE_TIMEOUT_MS = 120_000;
+
 async function unwrap<T>(promise: Promise<{ data?: ApiResp<T> }>): Promise<T> {
 	const res = await promise;
 	if (!res.data?.success) {
@@ -171,13 +174,17 @@ export const almacenStockService = {
 		),
 
 	crearRemito: (body: RemitoSaveBody) =>
-		unwrap(apiService.post<ApiResp<RemitoCabecera>>(`${base}/remitos`, body)),
+		unwrap(apiService.post<ApiResp<RemitoCabecera>>(`${base}/remitos`, body, { timeout: REMITO_SAVE_TIMEOUT_MS })),
 
 	actualizarRemito: (id: number, body: RemitoSaveBody) =>
-		unwrap(apiService.put<ApiResp<RemitoCabecera>>(`${base}/remitos/${id}`, body)),
+		unwrap(
+			apiService.put<ApiResp<RemitoCabecera>>(`${base}/remitos/${id}`, body, { timeout: REMITO_SAVE_TIMEOUT_MS }),
+		),
 
 	anularRemito: (id: number) =>
-		unwrap(apiService.post<ApiResp<RemitoCabecera>>(`${base}/remitos/${id}/anular`, {})),
+		unwrap(
+			apiService.post<ApiResp<RemitoCabecera>>(`${base}/remitos/${id}/anular`, {}, { timeout: REMITO_SAVE_TIMEOUT_MS }),
+		),
 
 	candidatosSalidaServicio: (params: {
 		idDepositoDest?: number;
