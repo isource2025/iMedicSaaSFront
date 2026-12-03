@@ -28,6 +28,7 @@ export type CampoPaciente =
 	| 'ingreso'
 	| 'egreso'
 	| 'ubicacion'
+	| 'clasePaciente'
 	| 'cobertura'
 	| 'afiliado'
 	| 'numeroHC'
@@ -77,8 +78,9 @@ export const CAMPOS_PACIENTE: Array<{ id: CampoPaciente; label: string }> = [
 	{ id: 'egreso', label: 'Egreso' },
 	{ id: 'ubicacion', label: 'Ubicación' },
 	{ id: 'cobertura', label: 'Cobertura' },
-	{ id: 'afiliado', label: 'N° Afiliado' },
 	{ id: 'numeroHC', label: 'N° H. Clínica' },
+	{ id: 'clasePaciente', label: 'Clase de paciente' },
+	{ id: 'afiliado', label: 'N° Afiliado' },
 	{ id: 'internacion', label: 'N° Internación' },
 ];
 

@@ -94,9 +94,13 @@ function patientFromExport(data: ExportVisitaData): PDFHeaderPatient {
 		cobertura: txt(a, 'CoberturaOS') || txt(p, 'CoberturaOS', 'CoberturaDescripcion'),
 		afiliado: txt(a, 'NumeroSSN') || txt(p, 'NumeroSSN', 'nAfiliado'),
 		numeroInternacion: txt(a, 'NumeroInternacion', 'NroInternacion', 'NUMEROINTERNACION'),
+		clasePaciente:
+			txt(a, 'ClasePacienteDescripcion', 'ClasePaciente') ||
+			txt(p, 'ClasePacienteDescripcion', 'ClasePaciente'),
 		fechaEgreso: txt(a, 'FechaEgreso') || txt(p, 'FechaEgreso'),
 		horaEgreso: txt(a, 'HoraEgreso') || txt(p, 'HoraEgreso'),
-		egresoTexto: txt(a, 'FechaEgreso') || txt(p, 'FechaEgreso') ? undefined : 'Internado',
+		// Sin egreso: dejar vacío (no "Internado" / "En curso").
+		egresoTexto: undefined,
 	};
 }
 
@@ -1112,7 +1116,7 @@ async function generarInformeHospitalizacion(
 		patient,
 		emittedAt: new Date(),
 		patientSectionTitle: 'Datos del beneficiario',
-		patientCamposExtra: { internacion: true, numeroHC: true, egreso: true },
+		patientCamposExtra: { internacion: true, numeroHC: true, egreso: true, clasePaciente: true },
 	};
 	const r = new PdfBloques(doc);
 	r.y = await drawDocumentHeader(doc, headerOpts);
@@ -1225,6 +1229,17 @@ async function generarInformeHospitalizacion(
 		{ label: 'Nro. de matrícula', valor: matCabecera || '—' },
 	]);
 
+	const clasePacienteTexto =
+		txt(a, 'ClasePacienteDescripcion', 'ClasePaciente') ||
+		txt(p, 'ClasePacienteDescripcion', 'ClasePaciente') ||
+		'—';
+	const egresoDiagnostico = txt(a, 'FechaEgreso')
+		? joinEspacio(fechaCorta(txt(a, 'FechaEgreso')), txt(a, 'HoraEgreso'))
+		: '';
+	const tipoEgresoTexto = txt(a, 'FechaEgreso')
+		? txt(a, 'DisposicionEgresoDescripcion') || '—'
+		: '';
+
 	r.subtitulo('Diagnóstico del paciente');
 	r.campos([
 		{
@@ -1238,23 +1253,24 @@ async function generarInformeHospitalizacion(
 				joinEspacio(txt(a, 'DiagnosticoEgreso'), txt(a, 'DiagnosticoEgresoDescripcion')) ||
 				'—',
 		},
+	]);
+	r.y -= 3;
+	r.campos([
 		{
 			label: 'Ingreso',
-			valor: joinEspacio(fechaCorta(txt(a, 'FechaAdmision')), txt(a, 'HoraAdmision')),
+			valor: joinEspacio(fechaCorta(txt(a, 'FechaAdmision')), txt(a, 'HoraAdmision')) || '—',
 		},
-		{
-			label: 'Egreso',
-			valor: txt(a, 'FechaEgreso')
-				? joinEspacio(fechaCorta(txt(a, 'FechaEgreso')), txt(a, 'HoraEgreso'))
-				: 'Internado',
-		},
-		{ label: 'Edad al ingreso', valor: edadAlIngresoTexto },
-		{
-			label: 'Tipo de egreso',
-			valor: txt(a, 'DisposicionEgresoDescripcion') || '—',
-		},
-		{ label: 'Ubicación', valor: String(patient.ubicacion || '—') },
+		{ label: 'Clase de paciente', valor: clasePacienteTexto },
 	]);
+	r.y -= 3;
+	r.campos([{ label: 'Edad al ingreso', valor: edadAlIngresoTexto }]);
+	r.y -= 3;
+	r.campos([
+		{ label: 'Egreso', valor: egresoDiagnostico },
+		{ label: 'Tipo de egreso', valor: tipoEgresoTexto },
+	]);
+	r.y -= 3;
+	r.campos([{ label: 'Ubicación', valor: String(patient.ubicacion || '—') }]);
 
 	const movimientos = Array.isArray(data.movimientos) ? [...data.movimientos] : [];
 	const tsMovimiento = (m: Fila) => {
@@ -1295,7 +1311,7 @@ async function generarInformeHospitalizacion(
 			r.y -= 3;
 			r.campos([
 				{ label: 'Ingreso', valor: ingreso || '—' },
-				{ label: 'Egreso', valor: egreso || 'En curso' },
+				{ label: 'Egreso', valor: egreso },
 			]);
 		}
 	}

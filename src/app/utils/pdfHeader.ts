@@ -36,6 +36,7 @@ export type PDFHeaderPatient = {
 	/** Texto libre de egreso (p. ej. "Internado") si no hay fecha. */
 	egresoTexto?: string | null;
 	ubicacion?: string | null;
+	clasePaciente?: string | null;
 	cobertura?: string | null;
 	afiliado?: string | number | null;
 	numeroHC?: string | number | null;
@@ -334,6 +335,7 @@ function celdasPaciente(p: PDFHeaderPatient, campos: Record<CampoPaciente, boole
 		ingreso,
 		egreso,
 		ubicacion: cleanPdfValue(p.ubicacion),
+		clasePaciente: cleanPdfValue(p.clasePaciente),
 		cobertura: cleanPdfValue(p.cobertura),
 		afiliado: cleanPdfValue(p.afiliado),
 		numeroHC: cleanPdfValue(p.numeroHC),
