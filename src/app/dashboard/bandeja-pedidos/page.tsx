@@ -22,8 +22,15 @@ import PacientePedidoHeader from '@/app/components/beds/estudios/PacientePedidoH
 import PedidoDetalleModal from '@/app/components/beds/shared/PedidoDetalleModal';
 import { buildAtencionField, buildPacienteFields } from '@/app/components/beds/shared/pacientePedidoFields';
 import { autorRespuesta } from '@/app/components/beds/shared/pedidoResponsable';
+import MessageModal from '@/app/components/UI/MessageModal';
 import formStyles from '@/app/components/beds/estudios/PedidoEstudioForms.module.css';
 import styles from './bandejaPedidos.module.css';
+
+const AVISO_SIN_MATRICULA = {
+	title: 'No se puede aceptar el pedido',
+	message:
+		'Tu usuario no tiene matrícula profesional cargada. Pedile a un administrador que complete la matrícula en Personal, o que acepte el pedido alguien con matrícula.',
+};
 
 const POLL_MS = 30_000;
 
@@ -237,6 +244,7 @@ function BandejaPedidosContent() {
 	const [selectedEstudio, setSelectedEstudio] = useState<PedidoEstudio | null>(null);
 	const [cumplirEstudio, setCumplirEstudio] = useState<PedidoEstudio | null>(null);
 	const [selectedIc, setSelectedIc] = useState<InterconsultaRow | null>(null);
+	const [avisoMatricula, setAvisoMatricula] = useState(false);
 	const [cumplirIc, setCumplirIc] = useState<InterconsultaRow | null>(null);
 	const [respuestaIc, setRespuestaIc] = useState('');
 	const [filtroPaciente, setFiltroPaciente] = useState('');
@@ -427,14 +435,30 @@ function BandejaPedidosContent() {
 		s.MatriculaToma != null &&
 		Number(s.MatriculaToma) === Number(matriculaSesion);
 
+	const exigirMatricula = () => {
+		const ok = matriculaSesion != null && Number(matriculaSesion) > 0;
+		if (!ok) setAvisoMatricula(true);
+		return ok;
+	};
+
+	const avisoSiFaltaMatricula = (mensaje: string) => {
+		if (/matr[ií]cula/i.test(mensaje)) {
+			setAvisoMatricula(true);
+			return true;
+		}
+		return false;
+	};
+
 	const aceptarSolicitud = async (s: SolicitudEstudio) => {
+		if (!exigirMatricula()) return;
 		setBusyId(s.Clave);
 		setError(null);
 		try {
 			await solicitudesEstudiosService.tomar(s.Clave);
 			await load({ silent: true });
 		} catch (e) {
-			setError(e instanceof Error ? e.message : 'No se pudo aceptar (puede que otro ya la tomó)');
+			const msg = e instanceof Error ? e.message : 'No se pudo aceptar (puede que otro ya la tomó)';
+			if (!avisoSiFaltaMatricula(msg)) setError(msg);
 			await load({ silent: true });
 		} finally {
 			setBusyId(null);
@@ -455,13 +479,15 @@ function BandejaPedidosContent() {
 	};
 
 	const aceptarEstudio = async (r: PedidoEstudio) => {
+		if (!exigirMatricula()) return;
 		setBusyId(r.IdPedido);
 		setError(null);
 		try {
 			await estudiosService.tomar(r.IdPedido);
 			await load({ silent: true });
 		} catch (e) {
-			setError(e instanceof Error ? e.message : 'No se pudo aceptar (puede que otro ya lo tomó)');
+			const msg = e instanceof Error ? e.message : 'No se pudo aceptar (puede que otro ya lo tomó)';
+			if (!avisoSiFaltaMatricula(msg)) setError(msg);
 			await load({ silent: true });
 		} finally {
 			setBusyId(null);
@@ -481,6 +507,7 @@ function BandejaPedidosContent() {
 	};
 
 	const aceptarIc = async (r: InterconsultaRow) => {
+		if (!exigirMatricula()) return;
 		const id = icId(r);
 		setBusyId(id);
 		setError(null);
@@ -488,7 +515,8 @@ function BandejaPedidosContent() {
 			await interconsultasService.tomar(id);
 			await load({ silent: true });
 		} catch (e) {
-			setError(e instanceof Error ? e.message : 'No se pudo aceptar (puede que otro ya lo tomó)');
+			const msg = e instanceof Error ? e.message : 'No se pudo aceptar (puede que otro ya lo tomó)';
+			if (!avisoSiFaltaMatricula(msg)) setError(msg);
 			await load({ silent: true });
 		} finally {
 			setBusyId(null);
@@ -1412,6 +1440,15 @@ function BandejaPedidosContent() {
 					</div>
 				</div>
 			) : null}
+
+			<MessageModal
+				open={avisoMatricula}
+				title={AVISO_SIN_MATRICULA.title}
+				message={AVISO_SIN_MATRICULA.message}
+				tone="warning"
+				confirmLabel="Entendido"
+				onClose={() => setAvisoMatricula(false)}
+			/>
 		</div>
 	);
 }

@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { escucharErroresGlobales, reportarErrorCliente } from './reporteErrores';
-import { avisarErrorUi, registrarErrorApi } from '@/app/components/Asistente/erroresRecientes';
+import {
+	_resetAvisoConexionParaTests,
+	avisarErrorUi,
+	registrarErrorApi,
+} from '@/app/components/Asistente/erroresRecientes';
 
 function enviados(fetchMock: ReturnType<typeof vi.fn>) {
 	return fetchMock.mock.calls.flatMap(([, init]) => JSON.parse(String((init as RequestInit).body)).eventos);
@@ -81,5 +85,20 @@ describe('reporteErrores', () => {
 		expect(enviados(fetchMock)).toEqual([
 			expect.objectContaining({ tipo: 'ui', mensaje: 'No se pudo armar el Excel del remito (8)', pantalla: '/dashboard/visita/:id' }),
 		]);
+	});
+
+	it('al segundo corte de red avisa conexión inestable una sola vez', () => {
+		_resetAvisoConexionParaTests();
+		const avisos: string[] = [];
+		const onAviso = (ev: Event) => avisos.push(String((ev as CustomEvent).detail?.mensaje || ''));
+		window.addEventListener('imedic:conexion-inestable', onAviso);
+		registrarErrorApi({ metodo: 'get', url: 'https://api.x/api/beds', mensaje: 'Network Error (a)' });
+		expect(avisos).toHaveLength(0);
+		registrarErrorApi({ metodo: 'get', url: 'https://api.x/api/empresa', mensaje: 'Network Error (b)' });
+		expect(avisos).toHaveLength(1);
+		expect(avisos[0]).toMatch(/conexión a internet no es estable/i);
+		registrarErrorApi({ metodo: 'get', url: 'https://api.x/api/beds', mensaje: 'Network Error (c)' });
+		expect(avisos).toHaveLength(1);
+		window.removeEventListener('imedic:conexion-inestable', onAviso);
 	});
 });

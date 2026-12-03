@@ -12,7 +12,11 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertTriangle, Check, Info, X, XCircle } from 'lucide-react';
-import { avisarErrorUi, huboErrorApiReciente } from '@/app/components/Asistente/erroresRecientes';
+import {
+	avisarErrorUi,
+	EVENTO_CONEXION_INESTABLE,
+	huboErrorApiReciente,
+} from '@/app/components/Asistente/erroresRecientes';
 import styles from './ToastProvider.module.css';
 
 export type ToastVariant = 'info' | 'success' | 'warning' | 'error';
@@ -112,6 +116,21 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 		},
 		[dismiss],
 	);
+
+	useEffect(() => {
+		const alConexion = (ev: Event) => {
+			const mensaje = String((ev as CustomEvent).detail?.mensaje || '').trim();
+			if (!mensaje) return;
+			push({
+				message: mensaje,
+				title: 'Conexión inestable',
+				variant: 'warning',
+				duration: 8000,
+			});
+		};
+		window.addEventListener(EVENTO_CONEXION_INESTABLE, alConexion);
+		return () => window.removeEventListener(EVENTO_CONEXION_INESTABLE, alConexion);
+	}, [push]);
 
 	const toast = useCallback(
 		(message: string | ToastInput, opts?: Omit<ToastInput, 'message'>) => {

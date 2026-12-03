@@ -30,9 +30,11 @@ vi.mock("@/app/services/interconsultasService", () => ({
     interconsultasService: { listarPendientes: vi.fn(async () => []) },
 }));
 vi.mock("@/app/components/beds/estudios/CumplirEstudioModal", () => ({ default: () => null }));
+vi.mock("@/app/components/beds/estudios/CumplirSolicitudModal", () => ({ default: () => null }));
 vi.mock("@/app/components/beds/estudios/PedidoAdjuntosField", () => ({ default: () => null }));
 vi.mock("@/app/components/beds/estudios/PacientePedidoHeader", () => ({ default: () => null }));
 vi.mock("@/app/components/beds/shared/PedidoDetalleModal", () => ({ default: () => null }));
+vi.mock("@/app/components/UI/MessageModal", () => ({ default: () => null }));
 
 const servicios = [
     { valor: "CAR", descripcion: "CARDIOLOGIA" },

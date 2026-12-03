@@ -5,7 +5,11 @@
  */
 import { apiPath, withAuthHeaders } from '@/app/utils/authFetch';
 import { pantallaActual } from '@/app/utils/pantallaActual';
-import { EVENTO_ERROR_RED, EVENTO_ERROR_UI } from '@/app/components/Asistente/erroresRecientes';
+import {
+	EVENTO_ERROR_RED,
+	EVENTO_ERROR_UI,
+	registrarCorteRedParaAvisoUsuario,
+} from '@/app/components/Asistente/erroresRecientes';
 import { rastroActual } from '@/app/utils/rastroCliente';
 
 const STREAMS = /\/notificaciones\/stream|\/events(\/|$)/;
@@ -79,6 +83,7 @@ export function escucharErroresGlobales(): () => void {
 		const d = (ev as CustomEvent).detail || {};
 		// Los streams (SSE) se cortan y reconectan solos; sin red en la PC no hay nada que arreglar en iMedic.
 		if (STREAMS.test(String(d.path || '')) || navigator.onLine === false) return;
+		registrarCorteRedParaAvisoUsuario();
 		reportarErrorCliente({ tipo: 'red', metodo: d.metodo, ruta: d.path, status: 0, mensaje: d.mensaje || 'Sin respuesta del servidor' });
 	};
 	const alUi = (ev: Event) => {

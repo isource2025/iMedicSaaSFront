@@ -19,11 +19,37 @@ export const EVENTO_ERROR_RED = "imedic:error-red";
 /** Toast de error en pantalla (fallo de UI no cubierto por la API). */
 export const EVENTO_ERROR_UI = "imedic:error-ui";
 
+/** Tras el 2º corte de red en la sesión: avisar al usuario que la conexión es inestable. */
+export const EVENTO_CONEXION_INESTABLE = "imedic:conexion-inestable";
+
+const MSG_CONEXION_INESTABLE =
+  "Tu conexión a internet no es estable. Revisá la red o el Wi‑Fi e intentá de nuevo en unos segundos.";
+
 /** Avisa al detector de bugs un error que el front mostró al usuario. */
 export function avisarErrorUi(mensaje: string) {
   const texto = String(mensaje || "").replace(/\s+/g, " ").trim();
   if (!texto || typeof window === "undefined") return;
   window.dispatchEvent(new CustomEvent(EVENTO_ERROR_UI, { detail: { mensaje: texto } }));
+}
+
+let cortesRedSesion = 0;
+let avisoConexionMostrado = false;
+
+/** Cuenta fallos de red; al segundo dispara el aviso de conexión inestable (una vez por sesión). */
+export function registrarCorteRedParaAvisoUsuario() {
+  if (typeof window === "undefined" || avisoConexionMostrado) return;
+  cortesRedSesion += 1;
+  if (cortesRedSesion < 2) return;
+  avisoConexionMostrado = true;
+  window.dispatchEvent(
+    new CustomEvent(EVENTO_CONEXION_INESTABLE, { detail: { mensaje: MSG_CONEXION_INESTABLE } }),
+  );
+}
+
+/** Solo tests. */
+export function _resetAvisoConexionParaTests() {
+  cortesRedSesion = 0;
+  avisoConexionMostrado = false;
 }
 
 const MAX = 5;
