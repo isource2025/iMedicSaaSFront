@@ -74,10 +74,10 @@ export default function AdmissionOtrasFuncionesMenu({ numeroVisita, onSelect }: 
 				className={`${styles.trigger} ${abierto ? styles.triggerOpen : ''}`}
 				aria-expanded={abierto}
 				aria-haspopup="menu"
-				title="Otras funciones"
+				title="Informes"
 				onClick={() => setAbierto((v) => !v)}
 			>
-				Otras funciones
+				Informes
 				<span className={styles.chevron} aria-hidden>
 					▾
 				</span>
@@ -88,7 +88,7 @@ export default function AdmissionOtrasFuncionesMenu({ numeroVisita, onSelect }: 
 							ref={menuRef}
 							className={styles.menu}
 							role="menu"
-							aria-label="Otras funciones"
+							aria-label="Informes"
 							style={{ top: coords.top, left: coords.left }}
 						>
 							{OPCIONES.map((kind) => (
