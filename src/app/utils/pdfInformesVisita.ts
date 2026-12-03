@@ -1217,8 +1217,6 @@ async function generarInformeHospitalizacion(
 	drawCheckbox(doc, xProvee + doc.getTextWidth('Provee medicamentos:') + 2, yFlags, 3.2, proveeMedicamentos);
 	r.y += 7;
 
-	r.separador();
-
 	r.subtitulo('Médicos');
 	r.campos([
 		{ label: 'Médico responsable', valor: nombreResponsable || '—' },
