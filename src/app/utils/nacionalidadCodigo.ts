@@ -56,3 +56,36 @@ export function nacionalidadDescripcionACodigo(
 
 	return map[k] || fallback;
 }
+
+/** Código ISO (o texto) → nombre de país para mostrar en PDF/UI. */
+export function nacionalidadCodigoADescripcion(
+	raw: string | undefined | null,
+	fallback = 'ARGENTINA',
+): string {
+	const s0 = String(raw ?? '').trim();
+	if (!s0) return fallback;
+	if (s0.length > 3) return s0.toUpperCase();
+	const map: Record<string, string> = {
+		AR: 'ARGENTINA',
+		CL: 'CHILE',
+		UY: 'URUGUAY',
+		PY: 'PARAGUAY',
+		BR: 'BRASIL',
+		BO: 'BOLIVIA',
+		PE: 'PERU',
+		CO: 'COLOMBIA',
+		VE: 'VENEZUELA',
+		EC: 'ECUADOR',
+		MX: 'MEXICO',
+		ES: 'ESPANA',
+		IT: 'ITALIA',
+		FR: 'FRANCIA',
+		US: 'ESTADOS UNIDOS',
+		DE: 'ALEMANIA',
+		CN: 'CHINA',
+		JP: 'JAPON',
+		CA: 'CANADA',
+		PT: 'PORTUGAL',
+	};
+	return map[s0.toUpperCase()] || s0.toUpperCase();
+}

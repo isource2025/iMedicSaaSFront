@@ -31,10 +31,15 @@ export type PDFHeaderPatient = {
 	numeroVisita?: string | number | null;
 	fechaIngreso?: string | null;
 	horaIngreso?: string | null;
+	fechaEgreso?: string | null;
+	horaEgreso?: string | null;
+	/** Texto libre de egreso (p. ej. "Internado") si no hay fecha. */
+	egresoTexto?: string | null;
 	ubicacion?: string | null;
 	cobertura?: string | null;
 	afiliado?: string | number | null;
 	numeroHC?: string | number | null;
+	numeroInternacion?: string | number | null;
 };
 
 export type PDFHeaderOptions = {
@@ -49,6 +54,10 @@ export type PDFHeaderOptions = {
 	 * (razón social, domicilio, CUIT, IVA, IIBB, tel, email, fax) aunque el diseño los oculte.
 	 */
 	institucionCompleta?: boolean;
+	/** Título de sección justo antes del panel PACIENTE (p. ej. "Datos del beneficiario"). */
+	patientSectionTitle?: string;
+	/** Fuerza campos del panel paciente aunque el diseño de la empresa los tenga ocultos. */
+	patientCamposExtra?: Partial<Record<CampoPaciente, boolean>>;
 };
 
 export const PDF_COLORS = {
@@ -302,25 +311,33 @@ function columnasInstitucion(empresa: EmpresaInfo | null | undefined, diseno: Pd
 function lineaIdentidad(p: PDFHeaderPatient, conEdad = true): string {
 	const doc = formatDocumento(p.numeroDocumento ?? p.documento);
 	const tipoDoc = cleanPdfValue(p.tipoDocumento) || 'DNI';
-	const edadNum = cleanPdfValue(p.edad) ? Number.parseInt(String(p.edad), 10) : calcularEdad(p.fechaNacimiento);
+	// Preferir edad actual desde fecha de nacimiento; `p.edad` suele ser la del ingreso.
+	const desdeNac = calcularEdad(p.fechaNacimiento);
+	const desdeCampo = cleanPdfValue(p.edad) ? Number.parseInt(String(p.edad), 10) : NaN;
+	const edadNum = desdeNac != null ? desdeNac : Number.isFinite(desdeCampo) ? desdeCampo : null;
 	const nac = formatFecha(p.fechaNacimiento);
-	const edad = Number.isFinite(edadNum as number) && edadNum != null
-		? `${edadNum} años${nac ? ` (${nac})` : ''}`
-		: nac
-			? `Nac. ${nac}`
-			: '';
+	const edad =
+		edadNum != null
+			? `${edadNum} años${nac ? ` (${nac})` : ''}`
+			: nac
+				? `Nac. ${nac}`
+				: '';
 	return [doc && `${tipoDoc} ${doc}`, cleanPdfValue(p.sexo), conEdad ? edad : ''].filter(Boolean).join('  ·  ');
 }
 
 function celdasPaciente(p: PDFHeaderPatient, campos: Record<CampoPaciente, boolean>): Array<{ label: string; value: string }> {
 	const ingreso = [formatFecha(p.fechaIngreso), formatHora(p.horaIngreso)].filter(Boolean).join('  ');
+	const egresoFecha = [formatFecha(p.fechaEgreso), formatHora(p.horaEgreso)].filter(Boolean).join('  ');
+	const egreso = egresoFecha || cleanPdfValue(p.egresoTexto);
 	const valores: Record<CampoPaciente, string> = {
 		visita: cleanPdfValue(p.numeroVisita),
 		ingreso,
+		egreso,
 		ubicacion: cleanPdfValue(p.ubicacion),
 		cobertura: cleanPdfValue(p.cobertura),
 		afiliado: cleanPdfValue(p.afiliado),
 		numeroHC: cleanPdfValue(p.numeroHC),
+		internacion: cleanPdfValue(p.numeroInternacion),
 	};
 	return CAMPOS_PACIENTE.filter((c) => campos[c.id] && valores[c.id]).map((c) => ({
 		label: c.label,
@@ -335,7 +352,8 @@ function drawPatientPanel(doc: jsPDF, p: PDFHeaderPatient, startY: number, disen
 	const pad = 5.5;
 	const celdas = celdasPaciente(p, diseno.paciente.campos);
 	const cols = celdas.length ? Math.min(3, celdas.length) : 0;
-	const gridW = cols ? Math.min(x1 - x0 - 2 * pad, 0.48 * (x1 - x0)) : 0;
+	// Más ancho al grid para que coberturas / ubicación / afiliado entren sin cortar tanto.
+	const gridW = cols ? Math.min(x1 - x0 - 2 * pad, 0.56 * (x1 - x0)) : 0;
 	const leftW = x1 - x0 - 2 * pad - 2 - (cols ? gridW + 6 : 0);
 
 	const nombre = cleanPdfValue(p.nombre).toUpperCase() || 'PACIENTE SIN NOMBRE';
@@ -345,12 +363,29 @@ function drawPatientPanel(doc: jsPDF, p: PDFHeaderPatient, startY: number, disen
 	setFont(doc, 8);
 	const identidadLines = identidad ? (doc.splitTextToSize(identidad, leftW) as string[]).slice(0, 2) : [];
 
-	const rowH = 10.5;
-	const rows = cols ? Math.ceil(celdas.length / cols) : 0;
+	const colW = cols ? gridW / cols : 0;
+	const valorMaxW = Math.max(8, colW - 3);
+	const lineH = 3.6;
+	setFont(doc, 8.5, 'bold');
+	const celdasWrap = celdas.map((c) => ({
+		...c,
+		lines: wrapFitText(doc, c.value, valorMaxW, 2),
+	}));
+	const rows = cols ? Math.ceil(celdasWrap.length / cols) : 0;
+	const rowHeights: number[] = [];
+	for (let r = 0; r < rows; r++) {
+		let maxLines = 1;
+		for (let c = 0; c < cols; c++) {
+			const cell = celdasWrap[r * cols + c];
+			if (cell) maxLines = Math.max(maxLines, cell.lines.length);
+		}
+		// etiqueta + valor(es) + aire
+		rowHeights.push(2.4 + 4.2 + Math.max(0, maxLines - 1) * lineH + 3.2);
+	}
 	const leftH =
 		2.4 + 6 + (nombreLines.length - 1) * 5 + (identidadLines.length ? 5.4 + (identidadLines.length - 1) * 3.8 : 0) + 1.2;
-	const gridH = rows ? 2.4 + (rows - 1) * rowH + 4.6 + 1.2 : 0;
-	const panelH = Math.max(leftH, gridH) + 2 * pad;
+	const gridH = rowHeights.reduce((s, h) => s + h, 0);
+	const panelH = Math.max(leftH, gridH || 0) + 2 * pad;
 
 	doc.setFillColor(...PDF_COLORS.panel);
 	doc.setDrawColor(...PDF_COLORS.line);
@@ -374,16 +409,18 @@ function drawPatientPanel(doc: jsPDF, p: PDFHeaderPatient, startY: number, disen
 
 	if (cols) {
 		const gx = x1 - pad - gridW;
-		const colW = gridW / cols;
 		doc.setDrawColor(...PDF_COLORS.line);
 		doc.line(gx - 3, startY + pad, gx - 3, startY + panelH - pad);
-		celdas.forEach((c, i) => {
-			const cx = gx + (i % cols) * colW;
-			const cy = startY + pad + 2.4 + Math.floor(i / cols) * rowH;
+		let rowY = startY + pad;
+		celdasWrap.forEach((c, i) => {
+			const col = i % cols;
+			if (col === 0 && i > 0) rowY += rowHeights[Math.floor(i / cols) - 1];
+			const cx = gx + col * colW;
+			const cy = rowY + 2.4;
 			setFont(doc, 6.5, 'bold', PDF_COLORS.muted);
 			doc.text(c.label.toUpperCase(), cx, cy, { charSpace: 0.3 });
 			setFont(doc, 8.5, 'bold');
-			doc.text(fitText(doc, c.value, colW - 3), cx, cy + 4.6);
+			doc.text(c.lines, cx, cy + 4.2, { lineHeightFactor: 1.15 });
 		});
 	}
 
@@ -414,6 +451,15 @@ export async function drawDocumentHeader(doc: jsPDF, opts: PDFHeaderOptions): Pr
 	const { title, empresaInfo, patient } = opts;
 	let diseno = opts.diseno ?? normalizarDiseno(await obtenerPdfDiseno());
 	if (opts.institucionCompleta) diseno = conInstitucionCompleta(diseno);
+	if (opts.patientCamposExtra) {
+		diseno = {
+			...diseno,
+			paciente: {
+				...diseno.paciente,
+				campos: { ...diseno.paciente.campos, ...opts.patientCamposExtra },
+			},
+		};
+	}
 	opts.diseno = diseno;
 	aplicarColores(diseno);
 	aplicarFuente(doc, diseno.fuente);
@@ -424,9 +470,10 @@ export async function drawDocumentHeader(doc: jsPDF, opts: PDFHeaderOptions): Pr
 	const x1 = pageWidth - PDF_MARGIN_X;
 	const top = 10;
 	const logoSize = 22;
-	// La columna del título toma lo justo (hasta 66 mm) y el resto queda para los datos de la institución.
+	// Misma columna de título que gestión médica (~48 mm): títulos largos bajan a 2 líneas
+	// y dejan ancho para CUIT / domicilio completos (antes hasta 66 mm los cortaba).
 	setFont(doc, 11.5, 'bold');
-	const titleW = Math.min(66, Math.max(48, doc.getTextWidth(title.toUpperCase()) + 1));
+	const titleW = Math.min(48, Math.max(40, doc.getTextWidth(title.toUpperCase()) + 1));
 
 	const institucion = nombreInstitucion(empresaInfo);
 	const conLogo = diseno.encabezado.mostrarLogo;
@@ -522,7 +569,16 @@ export async function drawDocumentHeader(doc: jsPDF, opts: PDFHeaderOptions): Pr
 	}
 
 	if (patient && diseno.paciente.mostrar) {
-		y = drawPatientPanel(doc, patient, y + 5, diseno);
+		y += 5;
+		const sectionTitle = cleanPdfValue(opts.patientSectionTitle);
+		if (sectionTitle) {
+			doc.setFillColor(...PDF_COLORS.brand);
+			doc.rect(x0, y - 3.8, 1.1, 5, 'F');
+			setFont(doc, 11.5, 'bold', PDF_COLORS.ink);
+			doc.text(sectionTitle, x0 + 3.5, y);
+			y += 6.5;
+		}
+		y = drawPatientPanel(doc, patient, y, diseno);
 	}
 
 	return y + 8;

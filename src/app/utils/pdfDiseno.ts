@@ -23,7 +23,15 @@ export type CampoInstitucion =
 	| 'email'
 	| 'fax';
 
-export type CampoPaciente = 'visita' | 'ingreso' | 'ubicacion' | 'cobertura' | 'afiliado' | 'numeroHC';
+export type CampoPaciente =
+	| 'visita'
+	| 'ingreso'
+	| 'egreso'
+	| 'ubicacion'
+	| 'cobertura'
+	| 'afiliado'
+	| 'numeroHC'
+	| 'internacion';
 
 export interface PdfDiseno {
 	plantilla: PdfPlantilla;
@@ -66,10 +74,12 @@ export const CAMPOS_INSTITUCION: Array<{ id: CampoInstitucion; label: string; co
 export const CAMPOS_PACIENTE: Array<{ id: CampoPaciente; label: string }> = [
 	{ id: 'visita', label: 'N° Visita' },
 	{ id: 'ingreso', label: 'Ingreso' },
+	{ id: 'egreso', label: 'Egreso' },
 	{ id: 'ubicacion', label: 'Ubicación' },
 	{ id: 'cobertura', label: 'Cobertura' },
 	{ id: 'afiliado', label: 'N° Afiliado' },
 	{ id: 'numeroHC', label: 'N° H. Clínica' },
+	{ id: 'internacion', label: 'N° Internación' },
 ];
 
 const todos = <K extends string>(ids: Array<{ id: K }>): Record<K, boolean> =>

@@ -8,7 +8,8 @@ import {
 import { obtenerInfoEmpresa } from '@/app/services/empresaService';
 import { getPatientById } from '@/app/services/patientService';
 import { localidadService } from '@/app/services/localidadService';
-import { getProvincia } from '@/app/services/provincia.service';
+import { getProvincia, getProvincias } from '@/app/services/provincia.service';
+import { getEstadosCiviles } from '@/app/services/estadoCivilService';
 import PdfPreviewDialog from '@/app/components/pdf/PdfPreviewDialog';
 import {
 	buildInformeVisitaPdf,
@@ -22,6 +23,49 @@ type Props = {
 	numeroVisita: number | null;
 	kind: InformeVisitaKind | null;
 };
+
+/** Código corto (número o letra) ≠ nombre de provincia. */
+function esCodigoProvincia(v: string): boolean {
+	const t = String(v || '').trim();
+	if (!t) return true;
+	if (/^\d+$/.test(t)) return true;
+	// LetraProvincia suele ser 1–3 chars (p. ej. "C", "COR", "BUE")
+	if (/^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]{1,3}$/.test(t)) return true;
+	return false;
+}
+
+function nombreDesdeProvincia(p: unknown): string {
+	if (!p || typeof p !== 'object') return '';
+	const r = p as Record<string, unknown>;
+	return String(r.Descripcion ?? r.descripcion ?? '').trim();
+}
+
+/** Resuelve el nombre completo de provincia desde id numérico o letra. */
+async function resolverNombreProvincia(raw: string): Promise<string> {
+	const v = String(raw || '').trim();
+	if (!v) return '';
+	if (!esCodigoProvincia(v)) return v;
+
+	const num = Number(v);
+	if (Number.isFinite(num) && num > 0) {
+		const prov = await getProvincia(num).catch(() => null);
+		const nombre = nombreDesdeProvincia(prov);
+		if (nombre) return nombre;
+	}
+
+	const lista = await getProvincias().catch(() => []);
+	const up = v.toUpperCase();
+	const match = (Array.isArray(lista) ? lista : []).find((p) => {
+		const r = p as unknown as Record<string, unknown>;
+		return (
+			String(r.Valor ?? '') === v ||
+			String(r.LetraProvincia ?? r.letraProvincia ?? '')
+				.trim()
+				.toUpperCase() === up
+		);
+	});
+	return nombreDesdeProvincia(match) || '';
+}
 
 /** La export de admisión no trae filiación; se completa con la ficha del paciente. */
 async function enriquecerPaciente(data: ExportVisitaData): Promise<ExportVisitaData> {
@@ -60,30 +104,34 @@ async function enriquecerPaciente(data: ExportVisitaData): Promise<ExportVisitaD
 		};
 
 		const valorLoc = String(ficha.ValorLocalidad ?? '').trim();
+		let valorProvRaw = String(ficha.Provincia || '').trim();
 		if (valorLoc && valorLoc !== '0') {
 			const loc = await localidadService.getLocalidadByValor(valorLoc).catch(() => null);
 			if (loc?.NombreLocalidad) {
 				extra.LocalidadDescripcion = loc.NombreLocalidad;
 				extra.NombreLocalidad = loc.NombreLocalidad;
 			}
-			const valorProvRaw = String(loc?.ValorProvincia || ficha.Provincia || '').trim();
-			const valorProvNum = Number(valorProvRaw);
-			if (Number.isFinite(valorProvNum) && valorProvNum > 0) {
-				const prov = await getProvincia(valorProvNum).catch(() => null);
-				const nombreProv =
-					(prov as { descripcion?: string; Descripcion?: string } | null)?.descripcion ||
-					(prov as { Descripcion?: string } | null)?.Descripcion;
-				if (nombreProv) {
-					extra.ProvinciaDescripcion = nombreProv;
-					extra.ProvinciaNombre = nombreProv;
-				}
-			} else if (valorProvRaw && !/^\d+$/.test(valorProvRaw)) {
-				extra.ProvinciaDescripcion = valorProvRaw;
-				extra.ProvinciaNombre = valorProvRaw;
+			if (loc?.ValorProvincia) valorProvRaw = String(loc.ValorProvincia).trim();
+		}
+
+		const nombreProv = await resolverNombreProvincia(valorProvRaw);
+		if (nombreProv) {
+			extra.ProvinciaDescripcion = nombreProv;
+			extra.ProvinciaNombre = nombreProv;
+		}
+
+		const codigoCivil = String(extra.EstadoCivil || '').trim();
+		if (codigoCivil) {
+			if (codigoCivil.length > 2) {
+				extra.EstadoCivilDescripcion = codigoCivil;
+			} else {
+				const lista = await getEstadosCiviles().catch(() => []);
+				const up = codigoCivil.toUpperCase();
+				const match = (Array.isArray(lista) ? lista : []).find(
+					(ec) => String(ec.Valor ?? '').trim().toUpperCase() === up,
+				);
+				if (match?.Descripcion) extra.EstadoCivilDescripcion = String(match.Descripcion).trim();
 			}
-		} else if (ficha.Provincia && !/^\d+$/.test(String(ficha.Provincia).trim())) {
-			extra.ProvinciaDescripcion = ficha.Provincia;
-			extra.ProvinciaNombre = ficha.Provincia;
 		}
 
 		return { ...data, paciente: extra };

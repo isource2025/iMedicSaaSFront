@@ -83,6 +83,16 @@ export class PdfBloques {
 		this.y += 4.6;
 	}
 
+	/** Línea de cierre entre bloques mayores (p. ej. informe del paciente vs. resto). */
+	separador() {
+		this.ensure(10);
+		this.y += 2;
+		this.doc.setDrawColor(...PDF_COLORS.brand);
+		this.doc.setLineWidth(0.45);
+		this.doc.line(this.x0, this.y, this.x1, this.y);
+		this.y += 6;
+	}
+
 	parrafo(texto: string) {
 		this.font(9.5, 'normal', PDF_COLORS.ink);
 		const lineH = 4.6;
