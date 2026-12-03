@@ -22,6 +22,7 @@ import {
   useUsuarioActual,
   esRegistroPropio,
   puedeEditarAjenosEnfermeria,
+  puedeEliminarAjenosEnfermeria,
 } from '../../../hooks/useUsuarioActual';
 import { usePermiso } from '../../../hooks/usePermiso';
 import ModalBasePaciente from '../../modals/ModalBasePaciente';
@@ -61,18 +62,20 @@ const MedicacionSuministradaSection: React.FC<MedicacionSuministradaSectionProps
   const puedeEditar = puede('INTERNACION.MEDICACION.EDITAR');
   const puedeEliminar = puede('INTERNACION.MEDICACION.ELIMINAR');
 
-  const puedeGestionarFila = (m: MedicacionControl) => {
-    if (puedeEditarAjenosEnfermeria()) return true;
-    return (
-      esRegistroPropio(
-        {
-          OperadorCarga: m.OperadorCarga,
-          CargadoPor: m.OperadorCarga,
-        } as Record<string, unknown>,
-        usuarioActual,
-      ) === true
-    );
-  };
+  const esFilaPropia = (m: MedicacionControl) =>
+    esRegistroPropio(
+      {
+        OperadorCarga: m.OperadorCarga,
+        CargadoPor: m.OperadorCarga,
+      } as Record<string, unknown>,
+      usuarioActual,
+    ) === true;
+
+  const puedeEditarFila = (m: MedicacionControl) =>
+    puedeEditarAjenosEnfermeria() || esFilaPropia(m);
+
+  const puedeEliminarFila = (m: MedicacionControl) =>
+    puedeEliminarAjenosEnfermeria() || esFilaPropia(m);
 
   // Convertir fecha seleccionada a formato ISO
   const fechaISO = useMemo(() => toISODate(selectedDate), [selectedDate]);
@@ -301,7 +304,7 @@ const MedicacionSuministradaSection: React.FC<MedicacionSuministradaSectionProps
                     >
                       <IoEyeOutline color="#5BC0DE" size="18px" />
                     </button>
-                    {puedeEditar && puedeGestionarFila(medicacion) && (
+                    {puedeEditar && puedeEditarFila(medicacion) && (
                     <button
                       className={tableStyles.btnAction}
                       onClick={() => openEdit(medicacion)}
@@ -310,7 +313,7 @@ const MedicacionSuministradaSection: React.FC<MedicacionSuministradaSectionProps
                       <IoPencilOutline color="#5BC0DE" size="18px" />
                     </button>
                     )}
-                    {puedeEliminar && puedeGestionarFila(medicacion) && (
+                    {puedeEliminar && puedeEliminarFila(medicacion) && (
                     <button
                       className={tableStyles.btnAction}
                       onClick={() => handleEliminar(medicacion)}
@@ -346,12 +349,12 @@ const MedicacionSuministradaSection: React.FC<MedicacionSuministradaSectionProps
               <button className={tableStyles.btnAction} onClick={() => handleVerDetalle(medicacion)} title="Ver detalle">
                 <IoEyeOutline color="#5BC0DE" size="18px" />
               </button>
-              {puedeEditar && puedeGestionarFila(medicacion) && (
+              {puedeEditar && puedeEditarFila(medicacion) && (
                 <button className={tableStyles.btnAction} onClick={() => openEdit(medicacion)} title="Editar">
                   <IoPencilOutline color="#5BC0DE" size="18px" />
                 </button>
               )}
-              {puedeEliminar && puedeGestionarFila(medicacion) && (
+              {puedeEliminar && puedeEliminarFila(medicacion) && (
                 <button className={tableStyles.btnAction} onClick={() => handleEliminar(medicacion)} title="Eliminar">
                   <IoTrashOutline color="#5BC0DE" size="18px" />
                 </button>

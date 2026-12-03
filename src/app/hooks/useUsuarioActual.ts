@@ -63,11 +63,17 @@ export function esAdminClinico(): boolean {
 /**
  * ¿Puede editar registros ajenos de gestión enfermería?
  * Acepta el permiso de enfermería o el de gestión médica (admin clínico).
+ * No autoriza borrar ajenos: para eso hace falta `esAdminClinico()`.
  */
 export function puedeEditarAjenosEnfermeria(): boolean {
 	return (
 		permisoSesion(PERMISO_EDITAR_AJENOS_ENFERMERIA) || permisoSesion(PERMISO_EDITAR_AJENOS)
 	);
+}
+
+/** ¿Puede borrar registros ajenos de enfermería? Solo admin clínico médico. */
+export function puedeEliminarAjenosEnfermeria(): boolean {
+	return esAdminClinico();
 }
 
 /** ¿Puede marcar indicaciones como vistas? (antes: rol enfermero). */

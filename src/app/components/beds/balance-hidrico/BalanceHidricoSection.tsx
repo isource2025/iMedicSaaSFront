@@ -38,6 +38,7 @@ import {
 	useUsuarioActual,
 	esRegistroPropio,
 	puedeEditarAjenosEnfermeria,
+	puedeEliminarAjenosEnfermeria,
 } from '../../../hooks/useUsuarioActual';
 import { usePermiso } from '../../../hooks/usePermiso';
 import { puedeCargarEnFechaSeleccionada } from '../../../utils/visitaEgreso';
@@ -88,15 +89,17 @@ const BalanceHidricoSection: React.FC<Props> = ({
 	const puedeEditar = puede('INTERNACION.BALANCE_HIDRICO.EDITAR');
 	const puedeEliminar = puede('INTERNACION.BALANCE_HIDRICO.ELIMINAR');
 
-	const puedeGestionarFila = (r: BalanceHidrico) => {
-		if (puedeEditarAjenosEnfermeria()) return true;
-		return (
-			esRegistroPropio(
-				{ Profesional: r.Profesional, OperadorCarga: r.Profesional } as Record<string, unknown>,
-				usuarioActual,
-			) === true
-		);
-	};
+	const esFilaPropia = (r: BalanceHidrico) =>
+		esRegistroPropio(
+			{ Profesional: r.Profesional, OperadorCarga: r.Profesional } as Record<string, unknown>,
+			usuarioActual,
+		) === true;
+
+	const puedeEditarFila = (r: BalanceHidrico) =>
+		puedeEditarAjenosEnfermeria() || esFilaPropia(r);
+
+	const puedeEliminarFila = (r: BalanceHidrico) =>
+		puedeEliminarAjenosEnfermeria() || esFilaPropia(r);
 
 	const fechaISO = useMemo(() => toISODate(selectedDate), [selectedDate]);
 
@@ -442,7 +445,7 @@ const BalanceHidricoSection: React.FC<Props> = ({
 															>
 																<IoEyeOutline color="#5BC0DE" size={17} />
 															</button>
-															{puedeEditar && puedeGestionarFila(r) && (
+															{puedeEditar && puedeEditarFila(r) && (
 																<button
 																	className={tableStyles.btnAction}
 																	onClick={() => abrirEditar(r)}
@@ -451,7 +454,7 @@ const BalanceHidricoSection: React.FC<Props> = ({
 																	<IoPencilOutline color="#5BC0DE" size={17} />
 																</button>
 															)}
-															{puedeEliminar && puedeGestionarFila(r) && (
+															{puedeEliminar && puedeEliminarFila(r) && (
 																<button
 																	className={tableStyles.btnAction}
 																	onClick={() => setAEliminar(r)}
@@ -578,12 +581,12 @@ const BalanceHidricoSection: React.FC<Props> = ({
 													<button className={tableStyles.btnAction} onClick={() => setSelected(r)} title="Ver">
 														<IoEyeOutline color="#5BC0DE" size={18} />
 													</button>
-													{puedeEditar && puedeGestionarFila(r) && (
+													{puedeEditar && puedeEditarFila(r) && (
 														<button className={tableStyles.btnAction} onClick={() => abrirEditar(r)} title="Cambiar">
 															<IoPencilOutline color="#5BC0DE" size={18} />
 														</button>
 													)}
-													{puedeEliminar && puedeGestionarFila(r) && (
+													{puedeEliminar && puedeEliminarFila(r) && (
 														<button className={tableStyles.btnAction} onClick={() => setAEliminar(r)} title="Borrar">
 															<IoTrashOutline color="#5BC0DE" size={18} />
 														</button>

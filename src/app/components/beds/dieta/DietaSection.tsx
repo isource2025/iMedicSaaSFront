@@ -29,6 +29,7 @@ import {
 	useUsuarioActual,
 	esRegistroPropio,
 	puedeEditarAjenosEnfermeria,
+	puedeEliminarAjenosEnfermeria,
 } from '../../../hooks/useUsuarioActual';
 import { usePermiso } from '../../../hooks/usePermiso';
 import { puedeCargarEnFechaSeleccionada } from '../../../utils/visitaEgreso';
@@ -85,15 +86,17 @@ const DietaSection: React.FC<Props> = ({
 	const puedeEditar = puede('INTERNACION.DIETA.EDITAR');
 	const puedeEliminar = puede('INTERNACION.DIETA.ELIMINAR');
 
-	const puedeGestionarFila = (d: DietaControl) => {
-		if (puedeEditarAjenosEnfermeria()) return true;
-		return (
-			esRegistroPropio(
-				{ OperadorCarga: d.OperadorCarga, CargadoPor: d.OperadorCarga } as Record<string, unknown>,
-				usuarioActual,
-			) === true
-		);
-	};
+	const esFilaPropia = (d: DietaControl) =>
+		esRegistroPropio(
+			{ OperadorCarga: d.OperadorCarga, CargadoPor: d.OperadorCarga } as Record<string, unknown>,
+			usuarioActual,
+		) === true;
+
+	const puedeEditarFila = (d: DietaControl) =>
+		puedeEditarAjenosEnfermeria() || esFilaPropia(d);
+
+	const puedeEliminarFila = (d: DietaControl) =>
+		puedeEliminarAjenosEnfermeria() || esFilaPropia(d);
 
 	const fechaISO = useMemo(() => toISODate(selectedDate), [selectedDate]);
 	const path = useMemo(
@@ -219,12 +222,12 @@ const DietaSection: React.FC<Props> = ({
 			<button className={tableStyles.btnAction} onClick={() => setSelected(d)} title="Ver detalle">
 				<IoEyeOutline color="#5BC0DE" size="18px" />
 			</button>
-			{puedeEditar && puedeGestionarFila(d) && (
+			{puedeEditar && puedeEditarFila(d) && (
 				<button className={tableStyles.btnAction} onClick={() => abrirEditar(d)} title="Cambiar">
 					<IoPencilOutline color="#5BC0DE" size="18px" />
 				</button>
 			)}
-			{puedeEliminar && puedeGestionarFila(d) && (
+			{puedeEliminar && puedeEliminarFila(d) && (
 				<button className={tableStyles.btnAction} onClick={() => setAEliminar(d)} title="Borrar">
 					<IoTrashOutline color="#5BC0DE" size="18px" />
 				</button>

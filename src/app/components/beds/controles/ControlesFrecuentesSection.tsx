@@ -26,6 +26,7 @@ import {
 	useUsuarioActual,
 	esRegistroPropio,
 	puedeEditarAjenosEnfermeria,
+	puedeEliminarAjenosEnfermeria,
 } from '../../../hooks/useUsuarioActual';
 import { usePermiso } from '../../../hooks/usePermiso';
 import { puedeCargarEnFechaSeleccionada } from '../../../utils/visitaEgreso';
@@ -76,15 +77,18 @@ const ControlesFrecuentesSection: React.FC<Props> = ({
 	const puedeEditar = puede('INTERNACION.SIGNOS_VITALES.EDITAR');
 	const puedeEliminar = puede('INTERNACION.SIGNOS_VITALES.ELIMINAR');
 
-	const puedeGestionarFila = (c: ControlFrecuente) => {
-		if (puedeEditarAjenosEnfermeria()) return true;
-		return (
-			esRegistroPropio(
-				{ OperadorCarga: c.OperadorCarga, CargadoPor: c.OperadorCarga } as Record<string, unknown>,
-				usuarioActual,
-			) === true
-		);
-	};
+	const esFilaPropia = (c: ControlFrecuente) =>
+		esRegistroPropio(
+			{ OperadorCarga: c.OperadorCarga, CargadoPor: c.OperadorCarga } as Record<string, unknown>,
+			usuarioActual,
+		) === true;
+
+	const puedeEditarFila = (c: ControlFrecuente) =>
+		puedeEditarAjenosEnfermeria() || esFilaPropia(c);
+
+	/** Borrar ajenos solo con admin clínico médico. */
+	const puedeEliminarFila = (c: ControlFrecuente) =>
+		puedeEliminarAjenosEnfermeria() || esFilaPropia(c);
 
 	const fechaISO = useMemo(() => toISODate(selectedDate), [selectedDate]);
 
@@ -278,7 +282,7 @@ const ControlesFrecuentesSection: React.FC<Props> = ({
 													<button className={tableStyles.btnAction} onClick={() => setSelectedControl(c)} title="Ver detalle">
 														<IoEyeOutline color="#5BC0DE" size={18} />
 													</button>
-													{puedeEditar && puedeGestionarFila(c) && (
+													{puedeEditar && puedeEditarFila(c) && (
 													<button
 														className={tableStyles.btnAction}
 														onClick={() => {
@@ -290,7 +294,7 @@ const ControlesFrecuentesSection: React.FC<Props> = ({
 														<IoPencilOutline color="#5BC0DE" size={18} />
 													</button>
 													)}
-													{puedeEliminar && puedeGestionarFila(c) && (
+													{puedeEliminar && puedeEliminarFila(c) && (
 													<button className={tableStyles.btnAction} onClick={() => handleEliminar(c)} title="Eliminar">
 														<IoTrashOutline color="#5BC0DE" size={18} />
 													</button>
@@ -321,7 +325,7 @@ const ControlesFrecuentesSection: React.FC<Props> = ({
 										<button className={tableStyles.btnAction} onClick={() => setSelectedControl(c)} title="Ver detalle">
 											<IoEyeOutline color="#5BC0DE" size={18} />
 										</button>
-										{puedeEditar && puedeGestionarFila(c) && (
+										{puedeEditar && puedeEditarFila(c) && (
 											<button
 												className={tableStyles.btnAction}
 												onClick={() => {
@@ -333,7 +337,7 @@ const ControlesFrecuentesSection: React.FC<Props> = ({
 												<IoPencilOutline color="#5BC0DE" size={18} />
 											</button>
 										)}
-										{puedeEliminar && puedeGestionarFila(c) && (
+										{puedeEliminar && puedeEliminarFila(c) && (
 											<button
 												className={tableStyles.btnAction}
 												title="Eliminar"

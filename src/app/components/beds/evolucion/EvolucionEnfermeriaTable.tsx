@@ -8,6 +8,7 @@ import {
     useUsuarioActual,
     esRegistroPropio,
     puedeEditarAjenosEnfermeria,
+    puedeEliminarAjenosEnfermeria,
 } from "../../../hooks/useUsuarioActual";
 import { eliminarEvolucion } from "../../../services/evolucionEnfermeriaService";
 import type { EvolucionEnfermeria } from "../../../types/evolucionEnfermeria";
@@ -31,11 +32,10 @@ function nombreProfesional(r: EvolucionEnfermeriaRow): string {
     return "—";
 }
 
-function puedeGestionar(
+function esPropioEnfermeria(
     r: EvolucionEnfermeriaRow,
     usuario: ReturnType<typeof useUsuarioActual>,
 ): boolean {
-    if (puedeEditarAjenosEnfermeria()) return true;
     if (esRegistroPropio(r as unknown as Record<string, unknown>, usuario) === true) {
         return true;
     }
@@ -50,6 +50,21 @@ function puedeGestionar(
         return true;
     }
     return false;
+}
+
+function puedeEditarFila(
+    r: EvolucionEnfermeriaRow,
+    usuario: ReturnType<typeof useUsuarioActual>,
+): boolean {
+    return puedeEditarAjenosEnfermeria() || esPropioEnfermeria(r, usuario);
+}
+
+/** Borrar ajenos solo con admin clínico médico; el permiso de enfermería no alcanza. */
+function puedeEliminarFila(
+    r: EvolucionEnfermeriaRow,
+    usuario: ReturnType<typeof useUsuarioActual>,
+): boolean {
+    return puedeEliminarAjenosEnfermeria() || esPropioEnfermeria(r, usuario);
 }
 
 export default function EvolucionEnfermeriaTable({
@@ -105,7 +120,8 @@ export default function EvolucionEnfermeriaTable({
                         <tbody className={styles.tbody}>
                             {hasRows
                                 ? rows.map((r, index) => {
-                                      const propio = puedeGestionar(r, usuarioActual);
+                                      const editar = puedeEditarFila(r, usuarioActual);
+                                      const eliminar = puedeEliminarFila(r, usuarioActual);
                                       return (
                                           <tr
                                               key={`evolucion-${r.NumeroVisita}-${r.FechaControlClarion}-${r.HoraControlClarion}-${index}`}
@@ -148,7 +164,7 @@ export default function EvolucionEnfermeriaTable({
                                                       >
                                                           <IoEyeOutline color="#5BC0DE" size="18px" />
                                                       </button>
-                                                      {propio && onEdit && (
+                                                      {editar && onEdit && (
                                                               <button
                                                                   className={styles.btnAction}
                                                                   title="Editar evolución"
@@ -160,7 +176,7 @@ export default function EvolucionEnfermeriaTable({
                                                                   <IoPencilOutline color="#5BC0DE" size="18px" />
                                                               </button>
                                                       )}
-                                                      {propio && puedeEliminar && (
+                                                      {eliminar && puedeEliminar && (
                                                               <button
                                                                   className={styles.btnAction}
                                                                   title="Eliminar evolución"
@@ -185,7 +201,8 @@ export default function EvolucionEnfermeriaTable({
             </div>
             <div className={styles.mobileList}>
                 {rows.map((r, index) => {
-                        const propio = puedeGestionar(r, usuarioActual);
+                        const editar = puedeEditarFila(r, usuarioActual);
+                        const eliminar = puedeEliminarFila(r, usuarioActual);
                         return (
                             <article
                                 key={`evolucion-enf-mobile-${r.NumeroVisita}-${r.FechaControlClarion}-${r.HoraControlClarion}-${index}`}
@@ -215,7 +232,7 @@ export default function EvolucionEnfermeriaTable({
                                     >
                                         <IoEyeOutline color="#5BC0DE" size="18px" />
                                     </button>
-                                    {propio && onEdit && (
+                                    {editar && onEdit && (
                                             <button
                                                 className={styles.btnAction}
                                                 title="Editar evolución"
@@ -224,7 +241,7 @@ export default function EvolucionEnfermeriaTable({
                                                 <IoPencilOutline color="#5BC0DE" size="18px" />
                                             </button>
                                     )}
-                                    {propio && puedeEliminar && (
+                                    {eliminar && puedeEliminar && (
                                             <button
                                                 className={styles.btnAction}
                                                 title="Eliminar evolución"
