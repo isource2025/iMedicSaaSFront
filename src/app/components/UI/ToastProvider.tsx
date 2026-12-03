@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertTriangle, Check, Info, X, XCircle } from 'lucide-react';
+import { avisarErrorUi, huboErrorApiReciente } from '@/app/components/Asistente/erroresRecientes';
 import styles from './ToastProvider.module.css';
 
 export type ToastVariant = 'info' | 'success' | 'warning' | 'error';
@@ -23,6 +24,10 @@ const VARIANT_ICON: Record<ToastVariant, typeof Check> = {
 	info: Info,
 };
 
+/** Validación / reglas de negocio: el usuario ya lo ve; no es un bug para el detector. */
+const TOAST_SIN_BUG =
+	/^(complet[áae]|seleccion[áae]|eleg[íi]|ingres[áae]|indic[áae]|faltan?\b|el campo\b|campos? obligatori|formato inv[áa]lid|debe (ser|tener|completar)|no (puede|pod[eé]s) (estar|dejar|guardar|ser)|ya (est[áa]|existe|estaba)|permiso|no ten[eé]s? permiso|sesi[oó]n|inactividad|pop-?ups?|portapapeles|copiar|turno inv[áa]lid)/i;
+
 export type ToastInput = {
 	message: string;
 	title?: string;
@@ -32,6 +37,12 @@ export type ToastInput = {
 	actionLabel?: string;
 	onAction?: () => void;
 };
+
+function avisarBugbotSiCorresponde(mensaje: string) {
+	const texto = String(mensaje || '').replace(/\s+/g, ' ').trim();
+	if (!texto || TOAST_SIN_BUG.test(texto) || huboErrorApiReciente()) return;
+	avisarErrorUi(texto);
+}
 
 type ToastItem = ToastInput & {
 	id: number;
@@ -118,7 +129,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 			success: (message, opts) => push({ message, variant: 'success', ...opts }),
 			info: (message, opts) => push({ message, variant: 'info', ...opts }),
 			warning: (message, opts) => push({ message, variant: 'warning', ...opts }),
-			error: (message, opts) => push({ message, variant: 'error', ...opts }),
+			error: (message, opts) => {
+				avisarBugbotSiCorresponde(message);
+				return push({ message, variant: 'error', ...opts });
+			},
 			dismiss,
 		}),
 		[toast, push, dismiss],

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { escucharErroresGlobales, reportarErrorCliente } from './reporteErrores';
-import { registrarErrorApi } from '@/app/components/Asistente/erroresRecientes';
+import { avisarErrorUi, registrarErrorApi } from '@/app/components/Asistente/erroresRecientes';
 
 function enviados(fetchMock: ReturnType<typeof vi.fn>) {
 	return fetchMock.mock.calls.flatMap(([, init]) => JSON.parse(String((init as RequestInit).body)).eventos);
@@ -73,5 +73,13 @@ describe('reporteErrores', () => {
 		window.dispatchEvent(ev);
 		vi.advanceTimersByTime(2500);
 		expect(fetchMock).not.toHaveBeenCalled();
+	});
+
+	it('un error de UI (toast) llega como tipo ui', () => {
+		avisarErrorUi('No se pudo armar el Excel del remito (8)');
+		vi.advanceTimersByTime(2500);
+		expect(enviados(fetchMock)).toEqual([
+			expect.objectContaining({ tipo: 'ui', mensaje: 'No se pudo armar el Excel del remito (8)', pantalla: '/dashboard/visita/:id' }),
+		]);
 	});
 });

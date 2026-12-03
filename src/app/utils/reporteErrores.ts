@@ -5,13 +5,13 @@
  */
 import { apiPath, withAuthHeaders } from '@/app/utils/authFetch';
 import { pantallaActual } from '@/app/utils/pantallaActual';
-import { EVENTO_ERROR_RED } from '@/app/components/Asistente/erroresRecientes';
+import { EVENTO_ERROR_RED, EVENTO_ERROR_UI } from '@/app/components/Asistente/erroresRecientes';
 import { rastroActual } from '@/app/utils/rastroCliente';
 
 const STREAMS = /\/notificaciones\/stream|\/events(\/|$)/;
 
 export type ErrorCliente = {
-	tipo: 'js' | 'pantalla' | 'red';
+	tipo: 'js' | 'pantalla' | 'red' | 'ui';
 	mensaje: string;
 	stack?: string;
 	metodo?: string;
@@ -52,6 +52,16 @@ export function reportarErrorCliente(e: ErrorCliente) {
 	else if (!timer) timer = setTimeout(enviar, ESPERA_MS);
 }
 
+/** Vacía la cola al cerrar/ocultar la pestaña (keepalive ya va en el fetch). */
+export function vaciarColaErroresCliente() {
+	if (typeof window === 'undefined') return;
+	if (timer) {
+		clearTimeout(timer);
+		timer = undefined;
+	}
+	enviar();
+}
+
 /** Escucha errores globales del navegador. Devuelve la función para dejar de escuchar. */
 export function escucharErroresGlobales(): () => void {
 	const alError = (ev: ErrorEvent) => {
@@ -71,12 +81,22 @@ export function escucharErroresGlobales(): () => void {
 		if (STREAMS.test(String(d.path || '')) || navigator.onLine === false) return;
 		reportarErrorCliente({ tipo: 'red', metodo: d.metodo, ruta: d.path, status: 0, mensaje: d.mensaje || 'Sin respuesta del servidor' });
 	};
+	const alUi = (ev: Event) => {
+		const mensaje = String((ev as CustomEvent).detail?.mensaje || '').trim();
+		if (!mensaje) return;
+		reportarErrorCliente({ tipo: 'ui', mensaje });
+	};
+	const alSalir = () => vaciarColaErroresCliente();
 	window.addEventListener('error', alError);
 	window.addEventListener('unhandledrejection', alRechazo);
 	window.addEventListener(EVENTO_ERROR_RED, alRed);
+	window.addEventListener(EVENTO_ERROR_UI, alUi);
+	window.addEventListener('pagehide', alSalir);
 	return () => {
 		window.removeEventListener('error', alError);
 		window.removeEventListener('unhandledrejection', alRechazo);
 		window.removeEventListener(EVENTO_ERROR_RED, alRed);
+		window.removeEventListener(EVENTO_ERROR_UI, alUi);
+		window.removeEventListener('pagehide', alSalir);
 	};
 }

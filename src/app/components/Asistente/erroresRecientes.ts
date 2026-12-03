@@ -16,9 +16,22 @@ type Registro = Omit<ErrorApiReciente, "haceSeg"> & { t: number };
 /** Pedido sin respuesta del servidor: lo escucha el detector de bugs (`utils/reporteErrores`). */
 export const EVENTO_ERROR_RED = "imedic:error-red";
 
+/** Toast de error en pantalla (fallo de UI no cubierto por la API). */
+export const EVENTO_ERROR_UI = "imedic:error-ui";
+
+/** Avisa al detector de bugs un error que el front mostró al usuario. */
+export function avisarErrorUi(mensaje: string) {
+  const texto = String(mensaje || "").replace(/\s+/g, " ").trim();
+  if (!texto || typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent(EVENTO_ERROR_UI, { detail: { mensaje: texto } }));
+}
+
 const MAX = 5;
 const VENTANA_MS = 15 * 60 * 1000;
+/** Ventana para no reenviar al bugbot un toast que ya cubrió el backend o el error de red. */
+const TOAST_API_MS = 8 * 1000;
 const buffer: Registro[] = [];
+let ultimoErrorApiAt = 0;
 
 /** Sin host ni query, con los ids como :id (no viaja un DNI o una visita en el path). */
 function pathLimpio(url: string): string {
@@ -45,14 +58,23 @@ export function registrarErrorApi(e: {
     );
   }
   if (path.includes("/asistente")) return;
+  ultimoErrorApiAt = Date.now();
   buffer.push({
     metodo: String(e.metodo || "GET").toUpperCase().slice(0, 6),
     path,
     status: Number(e.status) || 0,
     mensaje: String(e.mensaje || "").replace(/\s+/g, " ").trim().slice(0, 200),
-    t: Date.now(),
+    t: ultimoErrorApiAt,
   });
   if (buffer.length > MAX) buffer.splice(0, buffer.length - MAX);
+}
+
+/**
+ * True si hubo un fallo de API recién (el toast.error que sigue no debe
+ * duplicar al bugbot: el backend o el listener de red ya lo mandaron).
+ */
+export function huboErrorApiReciente(ventanaMs = TOAST_API_MS): boolean {
+  return ultimoErrorApiAt > 0 && Date.now() - ultimoErrorApiAt < ventanaMs;
 }
 
 export function erroresRecientes(): ErrorApiReciente[] {
