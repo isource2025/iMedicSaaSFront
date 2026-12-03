@@ -155,6 +155,8 @@ export const MODULOS: ReadonlyArray<ModuloDef> = [
 			{ id: 'DIETA',                label: 'Dietas',                     acciones: [...CRUD], grupo: 'enfermeria' },
 			{ id: 'BALANCE_HIDRICO',      label: 'Balance hídrico',            acciones: [...CRUD], grupo: 'enfermeria' },
 			{ id: 'INSUMOS',              label: 'Insumos',                    acciones: [...CRUD], grupo: 'enfermeria' },
+			// Override de autoría solo en secciones de enfermería (no habilita editar lo médico).
+			{ id: 'REGISTROS_ENFERMERIA', label: 'Modificar registros de otro profesional', acciones: [ACCIONES.EDITAR_AJENOS], grupo: 'enfermeria' },
 
 			// —— Documentación ——
 			{ id: 'ADJUNTOS', label: 'Adjuntos', acciones: [...CRUD], grupo: 'documentacion' },

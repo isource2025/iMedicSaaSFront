@@ -18,7 +18,11 @@ import EmptyState from '../shared/EmptyState';
 import { generarPDFMedicacion } from '../../../utils/pdfExportLazy';
 import { obtenerInfoEmpresa } from '../../../services/empresaService';
 import { IoEyeOutline, IoTrashOutline, IoPencilOutline } from 'react-icons/io5';
-import { useUsuarioActual, esRegistroPropio, esAdminClinico } from '../../../hooks/useUsuarioActual';
+import {
+  useUsuarioActual,
+  esRegistroPropio,
+  puedeEditarAjenosEnfermeria,
+} from '../../../hooks/useUsuarioActual';
 import { usePermiso } from '../../../hooks/usePermiso';
 import ModalBasePaciente from '../../modals/ModalBasePaciente';
 import EditarMedicacionModal from './EditarMedicacionModal';
@@ -58,7 +62,7 @@ const MedicacionSuministradaSection: React.FC<MedicacionSuministradaSectionProps
   const puedeEliminar = puede('INTERNACION.MEDICACION.ELIMINAR');
 
   const puedeGestionarFila = (m: MedicacionControl) => {
-    if (esAdminClinico()) return true;
+    if (puedeEditarAjenosEnfermeria()) return true;
     return (
       esRegistroPropio(
         {

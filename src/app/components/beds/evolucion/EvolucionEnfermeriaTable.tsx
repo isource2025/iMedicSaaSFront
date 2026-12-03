@@ -4,7 +4,11 @@ import { IoPencilOutline, IoTrashOutline, IoEyeOutline } from "react-icons/io5";
 import { useState } from "react";
 import ConfirmationModal from "../shared/ConfirmationModal";
 import { formatSqlDate } from "../../../utils/dateUtils";
-import { useUsuarioActual, esRegistroPropio } from "../../../hooks/useUsuarioActual";
+import {
+    useUsuarioActual,
+    esRegistroPropio,
+    puedeEditarAjenosEnfermeria,
+} from "../../../hooks/useUsuarioActual";
 import { eliminarEvolucion } from "../../../services/evolucionEnfermeriaService";
 import type { EvolucionEnfermeria } from "../../../types/evolucionEnfermeria";
 
@@ -31,6 +35,7 @@ function puedeGestionar(
     r: EvolucionEnfermeriaRow,
     usuario: ReturnType<typeof useUsuarioActual>,
 ): boolean {
+    if (puedeEditarAjenosEnfermeria()) return true;
     if (esRegistroPropio(r as unknown as Record<string, unknown>, usuario) === true) {
         return true;
     }

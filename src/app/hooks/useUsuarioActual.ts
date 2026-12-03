@@ -44,12 +44,30 @@ export function useUsuarioActual(): UsuarioActual | null {
 	}, []);
 }
 
-/** ¿Puede editar registros clínicos ajenos? (permiso, no nombre de rol). */
-export function esAdminClinico(): boolean {
+export const PERMISO_EDITAR_AJENOS = 'INTERNACION.REGISTROS.EDITAR_AJENOS';
+export const PERMISO_EDITAR_AJENOS_ENFERMERIA =
+	'INTERNACION.REGISTROS_ENFERMERIA.EDITAR_AJENOS';
+
+function permisoSesion(codigo: string): boolean {
 	if (typeof window === 'undefined') return false;
 	const rol = authService.getCurrentRol();
 	const lista = authService.getCurrentPermisos();
-	return tienePermiso(rol ?? undefined, 'INTERNACION.REGISTROS.EDITAR_AJENOS', lista);
+	return tienePermiso(rol ?? undefined, codigo, lista);
+}
+
+/** ¿Puede editar registros clínicos ajenos de gestión médica? (permiso, no nombre de rol). */
+export function esAdminClinico(): boolean {
+	return permisoSesion(PERMISO_EDITAR_AJENOS);
+}
+
+/**
+ * ¿Puede editar registros ajenos de gestión enfermería?
+ * Acepta el permiso de enfermería o el de gestión médica (admin clínico).
+ */
+export function puedeEditarAjenosEnfermeria(): boolean {
+	return (
+		permisoSesion(PERMISO_EDITAR_AJENOS_ENFERMERIA) || permisoSesion(PERMISO_EDITAR_AJENOS)
+	);
 }
 
 /** ¿Puede marcar indicaciones como vistas? (antes: rol enfermero). */

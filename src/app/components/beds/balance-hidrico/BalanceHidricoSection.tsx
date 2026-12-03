@@ -34,7 +34,11 @@ import { obtenerInfoEmpresa } from '../../../services/empresaService';
 import { IoEyeOutline, IoTrashOutline, IoPencilOutline } from 'react-icons/io5';
 import NuevoBalanceHidricoModal from './NuevoBalanceHidricoModal';
 import ModalBasePaciente from '../../modals/ModalBasePaciente';
-import { useUsuarioActual, esRegistroPropio, esAdminClinico } from '../../../hooks/useUsuarioActual';
+import {
+	useUsuarioActual,
+	esRegistroPropio,
+	puedeEditarAjenosEnfermeria,
+} from '../../../hooks/useUsuarioActual';
 import { usePermiso } from '../../../hooks/usePermiso';
 import { puedeCargarEnFechaSeleccionada } from '../../../utils/visitaEgreso';
 
@@ -85,7 +89,7 @@ const BalanceHidricoSection: React.FC<Props> = ({
 	const puedeEliminar = puede('INTERNACION.BALANCE_HIDRICO.ELIMINAR');
 
 	const puedeGestionarFila = (r: BalanceHidrico) => {
-		if (esAdminClinico()) return true;
+		if (puedeEditarAjenosEnfermeria()) return true;
 		return (
 			esRegistroPropio(
 				{ Profesional: r.Profesional, OperadorCarga: r.Profesional } as Record<string, unknown>,
