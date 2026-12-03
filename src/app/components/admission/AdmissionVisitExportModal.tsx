@@ -131,6 +131,8 @@ export default function AdmissionVisitExportModal({
   const [busy, setBusy] = useState(false);
   const [progreso, setProgreso] = useState('');
   const [error, setError] = useState('');
+  /** Segundo click tras fallo parcial: genera el PDF omitiendo los bloques que no cargaron. */
+  const [aceptarParcial, setAceptarParcial] = useState(false);
 
   const evolucionesFiltradas = useMemo(() => {
     const rows = Array.isArray(evolucionesMedicas) ? evolucionesMedicas : [];
@@ -170,6 +172,7 @@ export default function AdmissionVisitExportModal({
       setServiceSelected({});
       setError('');
       setBusy(false);
+      setAceptarParcial(false);
     }
   }, [isOpen, numeroVisita]);
 
@@ -215,12 +218,14 @@ export default function AdmissionVisitExportModal({
     const next = { ...selection };
     for (const s of SECTIONS) next[s.id] = v;
     setSelection(next);
+    setAceptarParcial(false);
     if (v && evoGroups.length > 0) {
       setServiceSelected(Object.fromEntries(evoGroups.map((g) => [g.serviceKey, true])));
     }
   };
 
   const toggle = (id: ExportSectionKey) => {
+    setAceptarParcial(false);
     setSelection((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
@@ -281,19 +286,36 @@ export default function AdmissionVisitExportModal({
         ...(selection.evoluciones && subsetServices ? { evolucionServicioIds: picked } : {}),
       };
       setProgreso('Buscando los datos');
-      const [visitas, { exportarHistoriaPdf }] = await Promise.all([
+      const fetchVisitas = () =>
         modeGeneral
           ? admissionSearchService.exportGeneralPaciente(idp, body)
-          : admissionSearchService.exportSelectivo(nv, body).then((v) => [v]),
+          : admissionSearchService.exportSelectivo(nv, body).then((v) => [v]);
+      const [{ exportarHistoriaPdf }, visitasPrimera] = await Promise.all([
         import('@/app/utils/pdfExportHistoria'),
+        fetchVisitas(),
       ]);
+      let visitas = visitasPrimera;
       if (!visitas.length) throw new Error('El paciente no tiene visitas para exportar');
+
+      // Un reintento automático: el back ya reintenta por sección; esto cubre timeouts de red.
+      if (visitas.some((v) => v.seccionesConError?.length)) {
+        setProgreso('Reintentando bloques incompletos');
+        visitas = await fetchVisitas();
+        if (!visitas.length) throw new Error('El paciente no tiene visitas para exportar');
+      }
+
       const incompletas = visitas.filter((v) => v.seccionesConError?.length);
-      if (incompletas.length) {
+      if (incompletas.length && !aceptarParcial) {
         const detalle = incompletas
           .map((v) => `visita ${v.numeroVisita}: ${v.seccionesConError!.join(', ')}`)
           .join(' · ');
-        throw new Error(`No se pudieron leer todos los datos (${detalle}). Reintentá en unos segundos.`);
+        setAceptarParcial(true);
+        throw new Error(
+          `No se pudieron leer todos los datos (${detalle}). Tocá de nuevo «Descargar PDF» para generar el archivo sin esos bloques.`,
+        );
+      }
+      if (incompletas.length && aceptarParcial) {
+        for (const v of visitas) delete v.seccionesConError;
       }
       await exportarHistoriaPdf(visitas, {
         carpeta: modeGeneral,
@@ -482,7 +504,11 @@ export default function AdmissionVisitExportModal({
               onClick={() => void runExport()}
               disabled={busy || (!modeGeneral && !(numeroVisita != null && Number(numeroVisita) > 0))}
             >
-              {busy ? 'Generando PDF…' : 'Descargar PDF'}
+              {busy
+                ? 'Generando PDF…'
+                : aceptarParcial
+                  ? 'Descargar sin bloques fallidos'
+                  : 'Descargar PDF'}
             </button>
           </div>
         </div>
