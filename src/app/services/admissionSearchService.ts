@@ -437,7 +437,9 @@ export const admissionSearchService = {
 /** Lotes clínicos: núcleo primero; pesados uno por uno para no bloquear el resumen. */
 export const DETAIL_CORE_BATCHES: string[][] = [
   ['movimientos', 'hcIngreso', 'epicrisis', 'interconsultas', 'protocolos', 'adjuntos'],
-  ['indicaciones', 'medicamentos', 'evoluciones', 'evolucionEnfermeria'],
+  ['evoluciones', 'evolucionEnfermeria', 'medicamentos'],
+  // Sola: en internaciones largas es la más lenta y no debe arrastrar a las evoluciones.
+  ['indicaciones'],
   ['controles', 'balanceHidrico', 'dietas', 'insumos'],
 ];
 

@@ -1,11 +1,18 @@
 'use client';
 
-import { getDocument, GlobalWorkerOptions, type PDFDocumentProxy } from 'pdfjs-dist';
+// Debe ir antes que pdfjs: el import estático se evalúa en orden de declaración.
+import '@/app/utils/promiseWithResolversPolyfill';
+import {
+  getDocument,
+  GlobalWorkerOptions,
+  type PDFDocumentProxy,
+} from 'pdfjs-dist/legacy/build/pdf.mjs';
 
 let workerConfigured = false;
 
 export function ensurePdfWorker() {
   if (workerConfigured || typeof window === 'undefined') return;
+  // Copiado en postinstall desde pdfjs-dist/legacy/build (polyfills del worker).
   GlobalWorkerOptions.workerSrc = '/pdfjs/pdf.worker.min.mjs';
   workerConfigured = true;
 }
